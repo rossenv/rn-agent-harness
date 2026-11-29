@@ -15,6 +15,8 @@ npm test
 
 In your summary, say which ones you ran and what they printed. "Done" is a claim; the checks are the proof.
 
+If you changed tests, test scripts or test config, have the `test-reviewer` agent review the change before you finish. Give it the task's intent. Report its verdict.
+
 ## Expo: read the docs, not your memory
 
 Expo ships breaking changes in every SDK. Before you write code that touches an Expo or React Native API, read the docs for the SDK major version in `package.json`, at `https://docs.expo.dev/versions/v<major>.0.0/`. For anything else, start at https://docs.expo.dev/llms.txt and follow its links.
@@ -27,6 +29,7 @@ Expo ships breaking changes in every SDK. Before you write code that touches an 
 
 - Routes live in `src/app/` and use Expo Router. Each route file default-exports its screen; all other files use named exports.
 - Before you add a file in `src/` or an import between folders, read `docs/adr/0004-imports-and-layers.md`. It sets the `@/` import paths, the three import groups, and which folder may import from which.
+- Add a screen with the `add-screen` skill and a component with the `add-component` skill. Both write the test first.
 
 ## Rule files
 
