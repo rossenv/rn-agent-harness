@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). `docs/process.md` says who adds what: each feat or fix pull request adds one line under `[Unreleased]`, and the release pull request moves those lines under the new version.
+
+## [Unreleased]
+
+### Added
+
+- A TODO list screen and an item screen: add, complete and delete items, which are saved on the device. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
+
+### Fixed
+
+- Android shows dark status-bar icons in light mode, so the clock and battery are visible. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
