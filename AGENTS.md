@@ -15,6 +15,8 @@ npm test
 
 In your summary, say which ones you ran and what they printed. "Done" is a claim; the checks are the proof.
 
+If you changed what a screen shows or how it responds, also run the Maestro flows through the `maestro` MCP server, as `.maestro/README.md` says: rebuild the release build first, run them on each platform you have a device for, and report each platform's result. If a flow fails because you changed the UI on purpose, update the flow and say so.
+
 If you changed tests, test scripts or test config, have the `test-reviewer` agent review the change before you finish. Give it the task's intent. Report its verdict.
 
 ## Expo: read the docs, not your memory
