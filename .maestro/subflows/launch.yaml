@@ -1,0 +1,22 @@
+# Starts the app with no saved data, on either platform. The app ID differs:
+# Android package names can't contain hyphens, so app.json uses two IDs.
+appId: com.anonymous.rn-agent-harness
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp:
+          appId: com.anonymous.rn-agent-harness
+          clearState: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          appId: com.anonymous.rnagentharness
+          clearState: true
+- extendedWaitUntil:
+    visible:
+      id: todo-input
+    timeout: 15000

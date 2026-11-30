@@ -1,0 +1,21 @@
+# Items are saved on the device: they're still there after the app restarts.
+appId: com.anonymous.rn-agent-harness
+name: Items survive a restart
+tags:
+  - todo
+---
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/type-title.yaml
+    env:
+      TITLE: Water the plants
+- tapOn:
+    id: todo-add
+- tapOn:
+    id: todo-toggle-.*
+- runFlow: subflows/restart.yaml
+- assertVisible: Water the plants
+- runFlow:
+    file: subflows/assert-checked.yaml
+    env:
+      ID: todo-toggle-.*
