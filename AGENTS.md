@@ -45,6 +45,7 @@ Fix the cause when a check fails. These hide a failure and are banned: lint disa
 - Start every commit message with its ticket ID: `(ABC-12): Add the todo list screen`.
 - A feat or fix pull request adds one line under `[Unreleased]` in `CHANGELOG.md`.
 - Merge with a merge commit. You may merge into `develop` or `release/*` once the check passes. A person merges into `main`.
+- Start work on a ticket with the `start-ticket` skill, and open its pull request with the `finish-ticket` skill. Both offer a dry run.
 
 ## Shell and GitHub limits
 
