@@ -2,7 +2,22 @@
   "enabledPlugins": {
     "expo@claude-plugins-official": true
   },
+  "enabledMcpjsonServers": ["atlassian"],
   "permissions": {
+    "allow": [
+      "mcp__atlassian__atlassianUserInfo",
+      "mcp__atlassian__getAccessibleAtlassianResources",
+      "mcp__atlassian__discover",
+      "mcp__atlassian__executeRead",
+      "mcp__atlassian__getJiraIssue",
+      "mcp__atlassian__listJiraIssueComments",
+      "mcp__atlassian__searchJiraIssuesUsingJql",
+      "mcp__atlassian__getConfluenceContent",
+      "mcp__atlassian__searchConfluence",
+      "mcp__atlassian__getTeamworkGraphContext",
+      "mcp__atlassian__getTeamworkGraphObject",
+      "mcp__atlassian__getLoomObjectsContent"
+    ],
     "deny": [
       "Read(./.env)",
       "Edit(./.env)",
@@ -15,7 +30,9 @@
       "Bash(git push *refs/tags/*)",
       "Bash(git push * tag *)",
       "Bash(git push * v*)",
-      "Bash(gh release create *)"
+      "Bash(gh release create *)",
+      "mcp__*__executeDestructive",
+      "mcp__*__deleteJira*"
     ],
     "ask": [
       "Bash(npx expo install *)",
@@ -23,7 +40,15 @@
       "Bash(npm i *)",
       "Bash(npm add *)",
       "Bash(gh pr merge *)",
-      "Bash(gh * pr merge *)"
+      "Bash(gh * pr merge *)",
+      "mcp__*__executeWrite",
+      "mcp__*__createJiraIssue",
+      "mcp__*__editJiraIssue",
+      "mcp__*__transitionJiraIssue",
+      "mcp__*__addOrEditJiraIssueComment",
+      "mcp__*__createConfluenceContent",
+      "mcp__*__updateConfluenceContent",
+      "mcp__*__addTeamworkGraphContext"
     ]
   },
   "sandbox": {

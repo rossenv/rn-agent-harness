@@ -7,3 +7,37 @@ approval_policy = "on-request"
 
 [sandbox_workspace_write]
 network_access = true
+
+# Atlassian (Jira, Confluence), with the limits from ADR 0006: reads run, writes ask, deletes are refused.
+# Each teammate signs in once: `codex mcp login atlassian`. Agents act as that teammate in Jira.
+# The server lists a few tools directly and runs the rest through executeRead, executeWrite or
+# executeDestructive, which it picks by risk.
+[mcp_servers.atlassian]
+url = "https://mcp.atlassian.com/v2/mcp"
+default_tools_approval_mode = "prompt"
+disabled_tools = ["executeDestructive", "deleteJiraIssue", "deleteJiraComment", "deleteJiraIssueAttachment"]
+
+[mcp_servers.atlassian.tools.atlassianUserInfo]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getAccessibleAtlassianResources]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.discover]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.executeRead]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getJiraIssue]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.listJiraIssueComments]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.searchJiraIssuesUsingJql]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getConfluenceContent]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.searchConfluence]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getTeamworkGraphContext]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getTeamworkGraphObject]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getLoomObjectsContent]
+approval_mode = "approve"
