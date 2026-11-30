@@ -2,7 +2,7 @@
   "enabledPlugins": {
     "expo@claude-plugins-official": true
   },
-  "enabledMcpjsonServers": ["atlassian"],
+  "enabledMcpjsonServers": ["atlassian", "maestro"],
   "permissions": {
     "allow": [
       "mcp__atlassian__atlassianUserInfo",
@@ -16,7 +16,12 @@
       "mcp__atlassian__searchConfluence",
       "mcp__atlassian__getTeamworkGraphContext",
       "mcp__atlassian__getTeamworkGraphObject",
-      "mcp__atlassian__getLoomObjectsContent"
+      "mcp__atlassian__getLoomObjectsContent",
+      "mcp__maestro__list_devices",
+      "mcp__maestro__inspect_screen",
+      "mcp__maestro__take_screenshot",
+      "mcp__maestro__cheat_sheet",
+      "mcp__maestro__run"
     ],
     "deny": [
       "Read(./.env)",
@@ -32,7 +37,10 @@
       "Bash(git push * v*)",
       "Bash(gh release create *)",
       "mcp__*__executeDestructive",
-      "mcp__*__deleteJira*"
+      "mcp__*__deleteJira*",
+      "mcp__maestro__run_on_cloud",
+      "mcp__maestro__list_cloud_devices",
+      "mcp__maestro__get_cloud_run_status"
     ],
     "ask": [
       "Bash(npx expo install *)",

@@ -41,3 +41,12 @@ approval_mode = "approve"
 approval_mode = "approve"
 [mcp_servers.atlassian.tools.getLoomObjectsContent]
 approval_mode = "approve"
+
+# Maestro, for running the .maestro flows on a local emulator or simulator (ADR 0005).
+# The launcher sets ANDROID_HOME if your shell doesn't. Local tools run without asking;
+# the Maestro Cloud tools are off, because they upload the app and need a Maestro account.
+[mcp_servers.maestro]
+command = "sh"
+args = [".agents/maestro-mcp.sh"]
+default_tools_approval_mode = "approve"
+disabled_tools = ["run_on_cloud", "list_cloud_devices", "get_cloud_run_status"]

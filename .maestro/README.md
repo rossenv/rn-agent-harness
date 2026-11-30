@@ -13,6 +13,12 @@ You need the [Maestro CLI](https://docs.maestro.dev) and a booted emulator or si
 
 Rebuild after you change app code: the flows test the installed build, not your working tree. Each run command picks its platform, so an emulator and a simulator can both be booted. To pick a device, run `maestro test --device <id> .maestro`, and to run one flow, `maestro test .maestro/<flow>.yaml`.
 
+## Run them from an agent
+
+Claude Code and Codex both start the `maestro` MCP server (`.mcp.json`, `.codex/config.toml`) through `.agents/maestro-mcp.sh`, which sets `ANDROID_HOME` if your shell doesn't. Build first with the npm script, then call `list_devices` for a device ID and `run` with `dir: .maestro` and that `device_id`. The Maestro Cloud tools are turned off.
+
+After `brew upgrade maestro`, restart the agent. A server that is already running still points at the old version's files, and its tools fail with `io.grpc.NameResolverProvider: Error accessing configuration file`.
+
 ## How they're written
 
 - Each top-level `.yaml` file is one flow. Maestro runs only the top level, so `subflows/` holds the shared steps, not flows.
