@@ -4,12 +4,14 @@ End-to-end flows for the TODO app. They run on a release build, which carries it
 
 ## Run them
 
-1. Build and install a release build on a booted emulator or simulator:
-   - Android: `npx expo run:android --variant release`
-   - iOS: `npx expo run:ios --configuration Release`
-2. Run every flow in this folder: `maestro test .maestro`
+You need the [Maestro CLI](https://docs.maestro.dev) and a booted emulator or simulator.
 
-With more than one device booted, pick one with `maestro test --device <id> .maestro`.
+| Platform | 1. Build and install a release build | 2. Run every flow     |
+| -------- | ------------------------------------ | --------------------- |
+| Android  | `npm run e2e:build:android`          | `npm run e2e:android` |
+| iOS      | `npm run e2e:build:ios`              | `npm run e2e:ios`     |
+
+Rebuild after you change app code: the flows test the installed build, not your working tree. Each run command picks its platform, so an emulator and a simulator can both be booted. To pick a device, run `maestro test --device <id> .maestro`, and to run one flow, `maestro test .maestro/<flow>.yaml`.
 
 ## How they're written
 
