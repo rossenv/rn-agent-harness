@@ -13,6 +13,10 @@ You need the [Maestro CLI](https://docs.maestro.dev) and a booted emulator or si
 
 Rebuild after you change app code: the flows test the installed build, not your working tree. Each run command picks its platform, so an emulator and a simulator can both be booted. To pick a device, run `maestro test --device <id> .maestro`, and to run one flow, `maestro test .maestro/<flow>.yaml`.
 
+## Run them in CI
+
+`.github/workflows/e2e.yml` runs every flow on an Android emulator for each pull request into `develop` or `release/*`. It builds an x86_64-only release APK, and when a flow fails it keeps Maestro's screenshots and logs as the `maestro-output` artifact. It isn't a required check yet (ADR 0005). To change the Maestro version, change `MAESTRO_VERSION` in the workflow.
+
 ## Run them from an agent
 
 Claude Code and Codex both start the `maestro` MCP server (`.mcp.json`, `.codex/config.toml`) through `.agents/maestro-mcp.sh`, which sets `ANDROID_HOME` if your shell doesn't. Build first with the npm script, then call `list_devices` for a device ID and `run` with `dir: .maestro` and that `device_id`. The Maestro Cloud tools are turned off.
