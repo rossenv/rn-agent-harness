@@ -43,10 +43,11 @@ approval_mode = "approve"
 approval_mode = "approve"
 
 # Maestro, for running the .maestro flows on a local emulator or simulator (ADR 0005).
-# The launcher sets ANDROID_HOME if your shell doesn't. Local tools run without asking;
-# the Maestro Cloud tools are off, because they upload the app and need a Maestro account.
+# The launcher sets ANDROID_HOME if your shell doesn't. Only the local tools are on, and they
+# run without asking. The Maestro Cloud tools stay off, new ones included, because they upload
+# the app and need a Maestro account.
 [mcp_servers.maestro]
 command = "sh"
 args = [".agents/maestro-mcp.sh"]
 default_tools_approval_mode = "approve"
-disabled_tools = ["run_on_cloud", "list_cloud_devices", "get_cloud_run_status"]
+enabled_tools = ["list_devices", "inspect_screen", "take_screenshot", "cheat_sheet", "run", "open_maestro_viewer"]
