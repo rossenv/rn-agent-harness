@@ -49,6 +49,10 @@
     "format:check": "prettier --check .",
     "test": "jest",
     "test:watch": "jest --watch",
+    "e2e:build:android": "expo run:android --variant release --no-bundler",
+    "e2e:build:ios": "expo run:ios --configuration Release --no-bundler",
+    "e2e:android": "maestro test --platform android .maestro",
+    "e2e:ios": "maestro test --platform ios .maestro",
     "git-rules": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-git-rules.ts"
   },
   "private": true,

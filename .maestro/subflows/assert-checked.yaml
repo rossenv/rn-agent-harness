@@ -1,0 +1,18 @@
+# Asserts the checkbox matching ID is checked. Android reports the state in
+# `checked`; iOS leaves `checked` false and reads it out as text instead.
+appId: com.anonymous.rn-agent-harness
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: ${ID}
+          checked: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: ${ID}
+          text: checkbox, checked
