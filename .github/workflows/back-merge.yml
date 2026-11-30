@@ -1,0 +1,64 @@
+# Passes changes forward (docs/process.md, "Passing changes forward"). After a merge into main
+# or a release branch, it opens a pull request into the next branch in the chain:
+#   main → each open release branch, oldest first → develop
+# When that pull request merges, this runs again on its branch, until the change reaches develop.
+# It never merges, and it leaves a conflict for a person or agent to resolve.
+name: Back-merge
+
+on:
+  push:
+    branches: [main, "release/**"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: back-merge-${{ github.ref }}
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the chain is read from every remote branch and its history
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Find the next branch
+        id: next
+        env:
+          SOURCE: ${{ github.ref_name }}
+        run: |
+          target=$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/next-in-chain.ts "$SOURCE")
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+      # Values from the event go through env, never straight into the script.
+      - name: Open the pull request
+        if: steps.next.outputs.target != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ github.ref_name }}
+          TARGET: ${{ steps.next.outputs.target }}
+        run: |
+          if git merge-base --is-ancestor "origin/$SOURCE" "origin/$TARGET"; then
+            echo "$TARGET already has everything in $SOURCE."
+            exit 0
+          fi
+          open=$(gh pr list --base "$TARGET" --head "$SOURCE" --state open --json number --jq length)
+          if [ "$open" != "0" ]; then
+            echo "A back-merge from $SOURCE into $TARGET is already open. It now includes this change."
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/body.md" <<EOF
+          Back-merge from \`$SOURCE\` into \`$TARGET\`, opened by the Back-merge workflow (docs/process.md, "Passing changes forward").
+
+          An agent may merge it once the check passes. When it merges, the workflow opens the next back-merge.
+
+          **If it has a conflict:** \`$SOURCE\` is protected, so resolve on a branch of your own. Create \`chore/<ticket-id>-back-merge-...\` from \`$TARGET\`, merge \`origin/$SOURCE\` into it, resolve the conflict, and open a pull request into \`$TARGET\`. Then close this one. For a hotfix reaching a release branch, keep the release branch's version, and keep the hotfix's changelog entry under its own version.
+          EOF
+          gh pr create --base "$TARGET" --head "$SOURCE" \
+            --title "Back-merge $SOURCE into $TARGET" --body-file "$RUNNER_TEMP/body.md"
