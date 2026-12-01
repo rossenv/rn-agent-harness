@@ -14,3 +14,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - Android shows dark status-bar icons in light mode, so the clock and battery are visible. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
+- A link to an item that no longer exists offers a way back to the list. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
