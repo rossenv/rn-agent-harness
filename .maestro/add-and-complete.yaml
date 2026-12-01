@@ -1,4 +1,4 @@
-# Add an item to an empty list, then mark it done and not done again.
+# Add an item to an empty list, then mark it done and not done again, with the count of items left.
 appId: com.anonymous.rn-agent-harness
 name: Add and complete an item
 tags:
@@ -7,6 +7,8 @@ tags:
 - runFlow: subflows/launch.yaml
 - assertVisible:
     id: todos-empty
+- assertNotVisible:
+    id: todos-left
 - runFlow:
     file: subflows/type-title.yaml
     env:
@@ -16,15 +18,24 @@ tags:
 - assertVisible: Buy milk
 - assertNotVisible:
     id: todos-empty
+- assertVisible:
+    id: todos-left
+    text: 1 item left
 - tapOn:
     id: todo-toggle-.*
 - runFlow:
     file: subflows/assert-checked.yaml
     env:
       ID: todo-toggle-.*
+- assertVisible:
+    id: todos-left
+    text: All done
 - tapOn:
     id: todo-toggle-.*
 - runFlow:
     file: subflows/assert-unchecked.yaml
     env:
       ID: todo-toggle-.*
+- assertVisible:
+    id: todos-left
+    text: 1 item left

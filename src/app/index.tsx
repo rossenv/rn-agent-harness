@@ -11,6 +11,13 @@ import { AddTodoForm } from "@/components/add-todo-form";
 import { TodoRow } from "@/components/todo-row";
 import { useColors } from "@/hooks/use-colors";
 import { useTodos } from "@/store/todos-context";
+import type { Todo } from "@/types/todo";
+
+function itemsLeftLabel(items: Todo[]): string {
+  const left = items.filter((todo) => !todo.done).length;
+  if (left === 0) return "All done";
+  return left === 1 ? "1 item left" : `${left} items left`;
+}
 
 export default function TodosScreen() {
   const colors = useColors();
@@ -40,6 +47,16 @@ export default function TodosScreen() {
         />
       )}
       ListHeaderComponent={<AddTodoForm onAdd={add} />}
+      ListFooterComponent={
+        items.length > 0 ? (
+          <Text
+            testID="todos-left"
+            style={[styles.left, { color: colors.muted }]}
+          >
+            {itemsLeftLabel(items)}
+          </Text>
+        ) : undefined
+      }
       ListEmptyComponent={
         <Text
           testID="todos-empty"
@@ -60,4 +77,5 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { padding: 16, gap: 8 },
   empty: { fontSize: 15, textAlign: "center", marginTop: 24 },
+  left: { fontSize: 13, textAlign: "center", marginTop: 8 },
 });
