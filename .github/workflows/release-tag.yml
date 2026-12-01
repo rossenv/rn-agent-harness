@@ -1,7 +1,7 @@
 # Tags each merge into main with its version (docs/process.md, "Versions and the changelog").
 # Nobody pushes tags by hand, and the "Release tags" ruleset stops a tag from moving or being deleted.
 # It fails, and so flags the merge, if the version was already tagged on another commit or
-# CHANGELOG.md has no section for it.
+# CHANGELOG.md has no section for it. scripts/release-tag.ts holds those rules.
 name: Release tag
 
 on:
@@ -22,24 +22,26 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # reads the existing tags
-      - name: Tag the version
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # scripts/release-tag.ts decides, and scripts/release-tag.test.ts covers each case.
+      - name: Decide
+        id: decide
         run: |
-          version=$(node -p 'require("./package.json").version')
-          tag="v$version"
-          if ! grep -qF "## [$version]" CHANGELOG.md; then
-            echo "::error::CHANGELOG.md has no \"## [$version]\" section. The release or hotfix pull request adds it."
+          if ! decision=$(node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/decide-release-tag.ts "$GITHUB_SHA" 2>&1); then
+            echo "::error::$decision"
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            tagged=$(git rev-parse "$tag^{commit}")
-            if [ "$tagged" = "$GITHUB_SHA" ]; then
-              echo "$tag already points at this commit."
-              exit 0
-            fi
-            echo "::error::$tag already tags $tagged. A merge into main needs a new version: raise it in package.json and app.json."
-            exit 1
-          fi
+          echo "$decision"
+          echo "action=${decision%% *}" >> "$GITHUB_OUTPUT"
+          echo "tag=${decision#* }" >> "$GITHUB_OUTPUT"
+      - name: Tag the version
+        if: steps.decide.outputs.action == 'create'
+        env:
+          TAG: ${{ steps.decide.outputs.tag }}
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$tag" -m "Release $tag" "$GITHUB_SHA"
-          git push origin "refs/tags/$tag"
+          git tag -a "$TAG" -m "Release $TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
