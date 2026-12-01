@@ -8,8 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- A TODO list screen and an item screen: add, complete and delete items, which are saved on the device. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
 - The list shows how many items are left to do, or "All done". ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
+
+## [0.1.0] - 2026-12-01
+
+### Added
+
+- A TODO list screen and an item screen: add, complete and delete items, which are saved on the device. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
 
 ### Fixed
 
