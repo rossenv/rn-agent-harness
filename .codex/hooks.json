@@ -1,0 +1,41 @@
+{
+  "description": "Project hooks. Codex runs them only after you trust this project and its hooks.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/protect-files.mts\"",
+            "statusMessage": "Checking protected files"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^apply_patch$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/lint-edit.mts\"",
+            "statusMessage": "Linting edited files"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/stop-gate.mts\"",
+            "timeout": 180,
+            "statusMessage": "Checking the work before stopping"
+          }
+        ]
+      }
+    ]
+  }
+}

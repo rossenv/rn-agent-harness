@@ -1,0 +1,17 @@
+# Asserts the checkbox matching ID is not checked. See assert-checked.yaml.
+appId: com.anonymous.rn-agent-harness
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible:
+          id: ${ID}
+          checked: false
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible:
+          id: ${ID}
+          text: checkbox, unchecked

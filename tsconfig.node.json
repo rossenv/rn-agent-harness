@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "jest"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["scripts/**/*.ts", ".agents/**/*.ts", ".agents/**/*.mts"],
+  "exclude": []
+}

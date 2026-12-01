@@ -1,0 +1,21 @@
+# Stops and starts the app again, keeping its saved data.
+appId: com.anonymous.rn-agent-harness
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - launchApp:
+          appId: com.anonymous.rn-agent-harness
+          stopApp: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - launchApp:
+          appId: com.anonymous.rnagentharness
+          stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: todo-input
+    timeout: 15000

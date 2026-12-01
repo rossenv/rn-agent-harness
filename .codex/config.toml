@@ -1,0 +1,53 @@
+# Project-scoped Codex config, a rule file (ADR 0002). Codex loads it only after you trust this project.
+# Commands run in the workspace sandbox with network on (npm, git, gh); edits outside the repo ask first.
+# .codex/rules/ makes installs and merges ask, and refuses admin merges and tag pushes;
+# the protect-files hook refuses those too, wherever the flag sits in the command.
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[sandbox_workspace_write]
+network_access = true
+
+# Atlassian (Jira, Confluence), with the limits from ADR 0006: reads run, writes ask, deletes are refused.
+# Each teammate signs in once: `codex mcp login atlassian`. Agents act as that teammate in Jira.
+# The server lists a few tools directly and runs the rest through executeRead, executeWrite or
+# executeDestructive, which it picks by risk.
+[mcp_servers.atlassian]
+url = "https://mcp.atlassian.com/v2/mcp"
+default_tools_approval_mode = "prompt"
+disabled_tools = ["executeDestructive", "deleteJiraIssue", "deleteJiraComment", "deleteJiraIssueAttachment"]
+
+[mcp_servers.atlassian.tools.atlassianUserInfo]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getAccessibleAtlassianResources]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.discover]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.executeRead]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getJiraIssue]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.listJiraIssueComments]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.searchJiraIssuesUsingJql]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getConfluenceContent]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.searchConfluence]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getTeamworkGraphContext]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getTeamworkGraphObject]
+approval_mode = "approve"
+[mcp_servers.atlassian.tools.getLoomObjectsContent]
+approval_mode = "approve"
+
+# Maestro, for running the .maestro flows on a local emulator or simulator (ADR 0005).
+# The launcher sets ANDROID_HOME if your shell doesn't. Only the local tools are on, and they
+# run without asking. The Maestro Cloud tools stay off, new ones included, because they upload
+# the app and need a Maestro account.
+[mcp_servers.maestro]
+command = "sh"
+args = [".agents/maestro-mcp.sh"]
+default_tools_approval_mode = "approve"
+enabled_tools = ["list_devices", "inspect_screen", "take_screenshot", "cheat_sheet", "run", "open_maestro_viewer"]

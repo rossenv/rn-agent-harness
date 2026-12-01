@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "atlassian": {
+      "type": "http",
+      "url": "https://mcp.atlassian.com/v2/mcp"
+    },
+    "maestro": {
+      "type": "stdio",
+      "command": "sh",
+      "args": [".agents/maestro-mcp.sh"]
+    }
+  }
+}

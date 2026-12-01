@@ -1,0 +1,29 @@
+# Open an item, mark it done on its own screen, and delete it from there.
+appId: com.anonymous.rn-agent-harness
+name: Open and delete an item
+tags:
+  - todo
+---
+- runFlow: subflows/launch.yaml
+- runFlow:
+    file: subflows/type-title.yaml
+    env:
+      TITLE: Walk the dog
+- pressKey: Enter
+- tapOn:
+    id: todo-open-.*
+- assertVisible:
+    id: todo-detail-title
+    text: Walk the dog
+- assertVisible: Not done
+- tapOn:
+    id: todo-detail-toggle
+- runFlow:
+    file: subflows/assert-checked.yaml
+    env:
+      ID: todo-detail-toggle
+- tapOn:
+    id: todo-detail-delete
+- assertVisible:
+    id: todos-empty
+- assertNotVisible: Walk the dog
