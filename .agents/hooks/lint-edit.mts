@@ -48,8 +48,13 @@ function run(args: string[], root: string): string | null {
   const result = spawnSync("npx", ["--no-install", ...args], {
     cwd: root,
     encoding: "utf8",
-    // npm prints "npm notice run ..." for each npx call; the agent needs only the problems.
-    env: { ...process.env, npm_config_loglevel: "error" },
+    // npm prints "npm notice run ..." for each npx call, and an update notice that ignores
+    // the log level; the agent needs only the problems.
+    env: {
+      ...process.env,
+      npm_config_loglevel: "error",
+      npm_config_update_notifier: "false",
+    },
   });
   return result.status === 0
     ? null
