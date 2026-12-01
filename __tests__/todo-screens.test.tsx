@@ -190,6 +190,17 @@ describe("the TODO item screen", () => {
     expect(screen.queryByTestId("todo-detail-delete")).not.toBeOnTheScreen();
   });
 
+  it("leads back to the list from an item that doesn't exist", async () => {
+    const user = userEvent.setup();
+    // Opened from a link, so there's no list screen underneath.
+    await openApp([milk], "/todo/nope");
+
+    await user.press(screen.getByTestId("todo-not-found-back"));
+
+    expect(screen).toHavePathname("/");
+    expect(screen.getByText("Buy milk")).toBeOnTheScreen();
+  });
+
   it("waits for the saved items before saying an item doesn't exist", async () => {
     getItem.mockReturnValue(new Promise(() => {}));
     await renderRouter("./src/app", { initialUrl: "/todo/1" });

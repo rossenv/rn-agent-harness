@@ -37,6 +37,17 @@ export default function TodoScreen() {
         >
           This item doesn’t exist. It may have been deleted.
         </Text>
+        {/* Opened from a link, the header has no back button, so offer the way out here. */}
+        <Pressable
+          testID="todo-not-found-back"
+          accessibilityRole="button"
+          onPress={() => router.replace("/")}
+          style={[styles.back, { backgroundColor: colors.accent }]}
+        >
+          <Text style={[styles.backText, { color: colors.onAccent }]}>
+            Back to the list
+          </Text>
+        </Pressable>
       </View>
     );
   }
@@ -93,6 +104,13 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   message: { fontSize: 17, textAlign: "center" },
+  back: {
+    marginTop: 20,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+  },
+  backText: { fontSize: 17, fontWeight: "600" },
   title: { fontSize: 28, fontWeight: "700" },
   card: {
     flexDirection: "row",
