@@ -58,8 +58,13 @@ function run(cmd: string, args: string[], dir: string) {
   return spawnSync(cmd, args, {
     cwd: dir,
     encoding: "utf8",
-    // npm prints "npm notice run ..." for each script; the agent needs only the problems.
-    env: { ...process.env, npm_config_loglevel: "error" },
+    // npm prints "npm notice run ..." for each script, and an update notice that ignores
+    // the log level; the agent needs only the problems.
+    env: {
+      ...process.env,
+      npm_config_loglevel: "error",
+      npm_config_update_notifier: "false",
+    },
   });
 }
 

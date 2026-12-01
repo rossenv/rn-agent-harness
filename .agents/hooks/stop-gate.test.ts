@@ -80,9 +80,10 @@ function runGate(
   {
     fail = "",
     projectDir = true,
-  }: { fail?: string; projectDir?: boolean } = {},
+    extraEnv = {},
+  }: { fail?: string; projectDir?: boolean; extraEnv?: NodeJS.ProcessEnv } = {},
 ): Run {
-  const env: NodeJS.ProcessEnv = { ...process.env, FAIL: fail };
+  const env: NodeJS.ProcessEnv = { ...process.env, ...extraEnv, FAIL: fail };
   if (projectDir) env.CLAUDE_PROJECT_DIR = root;
   else delete env.CLAUDE_PROJECT_DIR;
   const result = spawnSync("node", [HOOK], {
@@ -173,6 +174,27 @@ describe("a changed tree", () => {
     expect(run.json?.reason).toContain("npm run typecheck");
     expect(run.json?.reason).toContain("npm run test");
     expect(run.json?.reason).not.toContain("npm run lint");
+  });
+
+  it("turns off npm's update notice, which the log level doesn't hide", () => {
+    // npm hands its settings to the scripts it runs, so a failing stand-in can report this one.
+    write(
+      "fake.js",
+      'console.error("update notifier: " + process.env.npm_config_update_notifier);\nprocess.exit(1);\n',
+    );
+    // As on a laptop: the notice is on, whatever the shell running the tests has set.
+    const run = stop(
+      {},
+      {
+        extraEnv: {
+          npm_config_update_notifier: "true",
+          NPM_CONFIG_UPDATE_NOTIFIER: undefined,
+        },
+      },
+    );
+    expect(blocked(run)).toBe(true);
+    expect(run.json?.reason).toContain("update notifier: false");
+    expect(run.json?.reason).not.toContain("update notifier: true");
   });
 
   it("tells the agent not to silence a check", () => {
