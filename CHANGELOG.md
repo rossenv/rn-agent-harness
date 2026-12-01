@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
+### Fixed
+
+- If the saved items can't be read, the app says so and stops saving, instead of replacing them with an empty list. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

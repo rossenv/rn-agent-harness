@@ -132,6 +132,25 @@ describe("the TODO list screen", () => {
     expect(lastSaved()).toEqual([bread]);
   });
 
+  it("says the saved items couldn't be read, and doesn't save over them", async () => {
+    const user = userEvent.setup();
+    getItem.mockRejectedValue(new Error("disk"));
+    await renderRouter("./src/app");
+    await screen.findByTestId("todos-screen");
+
+    expect(screen.getByTestId("todos-read-failed")).toBeOnTheScreen();
+    await user.type(screen.getByTestId("todo-input"), "Call mum");
+    await user.press(screen.getByTestId("todo-add"));
+
+    expect(screen.getByText("Call mum")).toBeOnTheScreen();
+    expect(setItem).not.toHaveBeenCalled();
+  });
+
+  it("shows no read error when the saved items load", async () => {
+    await openApp([milk]);
+    expect(screen.queryByTestId("todos-read-failed")).not.toBeOnTheScreen();
+  });
+
   it("opens an item's screen", async () => {
     const user = userEvent.setup();
     await openApp([milk, bread]);
