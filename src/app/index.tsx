@@ -21,7 +21,7 @@ function itemsLeftLabel(items: Todo[]): string {
 
 export default function TodosScreen() {
   const colors = useColors();
-  const { items, loaded, add, toggle, remove } = useTodos();
+  const { items, loaded, readFailed, add, toggle, remove } = useTodos();
 
   if (!loaded) {
     return (
@@ -46,7 +46,21 @@ export default function TodosScreen() {
           }
         />
       )}
-      ListHeaderComponent={<AddTodoForm onAdd={add} />}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          {readFailed ? (
+            <Text
+              testID="todos-read-failed"
+              accessibilityRole="alert"
+              style={[styles.readFailed, { color: colors.danger }]}
+            >
+              Your saved items couldn’t be read, so changes won’t be saved.
+              Restart the app to try again.
+            </Text>
+          ) : null}
+          <AddTodoForm onAdd={add} />
+        </View>
+      }
       ListFooterComponent={
         items.length > 0 ? (
           <Text
@@ -76,6 +90,8 @@ export default function TodosScreen() {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { padding: 16, gap: 8 },
+  header: { gap: 12 },
+  readFailed: { fontSize: 15 },
   empty: { fontSize: 15, textAlign: "center", marginTop: 24 },
   left: { fontSize: 13, textAlign: "center", marginTop: 8 },
 });

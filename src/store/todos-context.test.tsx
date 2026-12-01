@@ -121,6 +121,28 @@ describe("TodosProvider", () => {
     const { result } = await renderHook(() => useTodos(), { wrapper });
     await waitFor(() => expect(result.current.loaded).toBe(true));
     expect(result.current.items).toEqual([]);
+    expect(result.current.readFailed).toBe(true);
+  });
+
+  it("never saves over the saved items when reading them fails", async () => {
+    load.mockRejectedValue(new Error("disk"));
+    save.mockResolvedValue(undefined);
+    const { result } = await renderHook(() => useTodos(), { wrapper });
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    await act(() => result.current.add("Call mum"));
+    await act(() => result.current.toggle(result.current.items[0]?.id ?? ""));
+
+    // The list still works for this session; only the saving stops.
+    expect(result.current.items).toMatchObject([
+      { title: "Call mum", done: true },
+    ]);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("doesn't report a failed read when the read works", async () => {
+    const { result } = await renderLoaded([milk]);
+    expect(result.current.readFailed).toBe(false);
   });
 });
 
