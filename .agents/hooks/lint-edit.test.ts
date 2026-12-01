@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -43,12 +44,12 @@ afterAll(() => {
 
 type Run = { status: number | null; stderr: string };
 
-function runHook(input: unknown): Run {
+function runHook(input: unknown, extraEnv: NodeJS.ProcessEnv = {}): Run {
   const result = spawnSync("node", [HOOK], {
     input: typeof input === "string" ? input : JSON.stringify(input),
     encoding: "utf8",
     cwd: ROOT,
-    env: { ...process.env, CLAUDE_PROJECT_DIR: ROOT },
+    env: { ...process.env, ...extraEnv, CLAUDE_PROJECT_DIR: ROOT },
   });
   return { status: result.status, stderr: result.stderr };
 }
@@ -159,6 +160,41 @@ describe("Claude's file tools", () => {
       expect(claude("Write", path).status).toBe(0);
     } finally {
       rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("npm's update notice", () => {
+  it("is turned off for the hook's npx calls, since the log level doesn't hide it", () => {
+    // A stand-in npx, first on PATH, fails and reports the setting the hook passed it.
+    const bin = mkdtempSync(join(tmpdir(), "lint-edit-bin-"));
+    try {
+      const npx = join(bin, "npx");
+      writeFileSync(
+        npx,
+        '#!/bin/sh\necho "update notifier: $npm_config_update_notifier"\nexit 1\n',
+      );
+      chmodSync(npx, 0o755);
+      // As on a laptop: the notice is on, whatever the shell running the tests has set.
+      const run = runHook(
+        {
+          tool_name: "Edit",
+          tool_input: {
+            file_path: file("notice.ts", "export const five = 5;\n"),
+          },
+          cwd: ROOT,
+        },
+        {
+          PATH: `${bin}:${process.env.PATH ?? ""}`,
+          npm_config_update_notifier: "true",
+          NPM_CONFIG_UPDATE_NOTIFIER: undefined,
+        },
+      );
+      expect(run.status).toBe(2);
+      expect(run.stderr).toContain("update notifier: false");
+      expect(run.stderr).not.toContain("update notifier: true");
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
     }
   });
 });
