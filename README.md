@@ -1,40 +1,27 @@
-# Welcome to your Expo app 👋
+# React Native agent harness
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A template for React Native apps built with Expo and Expo Router, where Claude Code and Codex work under rules that people own. It comes with a small TODO app, unit tests, Maestro flows and the CI that checks them.
 
-## Get started
+- **Start a new app from it:** `docs/setup.md`.
+- **How agents work here:** `AGENTS.md`, and the reasons behind it in `docs/agent-playbook.md`.
+- **Branches, commits, releases:** `docs/process.md`. Decisions are in `docs/adr/`, and words in `GLOSSARY.md`.
 
-1. Install dependencies
+## Run it
 
-   ```bash
-   npm install
-   ```
+Use Node from `.nvmrc`, then install with `npm ci`. The project doesn't use EAS or Expo Go (ADR 0005): build it locally.
 
-2. Start the app
+```bash
+npx expo run:ios
+npx expo run:android
+```
 
-   ```bash
-   npx expo start
-   ```
+The checks every change must pass:
 
-In the output, you'll find options to open the app in a
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+```
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The Maestro flows run on release builds: see `.maestro/README.md`.
