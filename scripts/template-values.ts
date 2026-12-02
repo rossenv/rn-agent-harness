@@ -4,9 +4,11 @@
 //     CI runs it. In the template it passes. In a copy it fails while any template value is left.
 //   node scripts/template-values.ts apply [--dry-run] --appSlug shopping-list --scheme ... (every key)
 //     scripts/setup-repo.sh runs it once in a new copy. It replaces the values in every tracked
-//     text file, starts a fresh CHANGELOG.md at 0.1.0, and removes the template's build plan.
+//     text file, starts a fresh CHANGELOG.md at 0.1.0, removes the template's build plan, and
+//     records the copy's values in scripts/template-copy.json, so the check can tell a value the copy
+//     chose (its agents' account, say, reused from the template) from one left over.
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 import { trackedTextFiles } from "./template-files.ts";
 import {
@@ -24,6 +26,8 @@ import {
 
 // The template's own history, which a copy doesn't need.
 const TEMPLATE_ONLY_FILES = ["docs/build-plan.md"];
+// The copy's values, which apply writes and the check reads.
+const RECORD = "scripts/template-copy.json";
 // How many "version" fields each file starts with: package-lock.json has the root and packages[""].
 const VERSION_FIELDS: [string, number][] = [
   ["package.json", 1],
@@ -52,7 +56,18 @@ function check(): number {
     );
     return 0;
   }
-  const problems = findTemplateValues(trackedTextFiles("."));
+  let copy: Partial<Values> = {};
+  if (existsSync(RECORD)) {
+    try {
+      copy = JSON.parse(readFileSync(RECORD, "utf8"));
+    } catch {
+      console.error(
+        `${RECORD} isn't valid JSON. apply writes it; restore it from git.`,
+      );
+      return 1;
+    }
+  }
+  const problems = findTemplateValues(trackedTextFiles("."), copy);
   if (problems.length === 0) return 0;
   console.error(
     `${repo || "This repository"} still has the template's values. ` +
@@ -100,6 +115,8 @@ function apply(args: string[]): number {
     console.log(`${dryRun ? "would remove" : "removed"} ${path}`);
     if (!dryRun) rmSync(path);
   }
+  console.log(`${dryRun ? "would write" : "wrote"} ${RECORD}`);
+  if (!dryRun) writeFileSync(RECORD, `${JSON.stringify(values, null, 2)}\n`);
   return 0;
 }
 

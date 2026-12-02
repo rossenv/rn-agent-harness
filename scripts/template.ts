@@ -106,10 +106,9 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 // Each value as a whole word: not inside a longer run of letters and digits.
 // Alternatives in table order, so a longer value wins over a shorter one inside it.
-const ANY_VALUE = new RegExp(
-  `(?<![A-Za-z0-9])(?:${FIELDS.map((f) => escape(f.value)).join("|")})(?![A-Za-z0-9])`,
-  "g",
-);
+const wholeWord = (alternatives: string) =>
+  new RegExp(`(?<![A-Za-z0-9])(?:${alternatives})(?![A-Za-z0-9])`, "g");
+const ANY_VALUE = wholeWord(FIELDS.map((f) => escape(f.value)).join("|"));
 
 const KEY_OF = new Map(FIELDS.map((f) => [f.value, f.key]));
 
@@ -133,16 +132,32 @@ export function applyValues(text: string, values: Values): string {
   });
 }
 
+// The template's values left in the files. A copy may reuse a template value, such as its agents'
+// account, or build a name on one, such as "<app>-test": a value found inside one of the copy's own
+// values, as recorded by apply, isn't left over.
 export function findTemplateValues(
   files: { path: string; text: string }[],
+  copy: Partial<Values> = {},
 ): string[] {
+  const own = Object.values(copy)
+    .filter(Boolean)
+    .map((value) => wholeWord(escape(value)));
   const problems: string[] = [];
   for (const { path, text } of files) {
     if (SKIPPED_FILES.includes(path)) continue;
     text.split("\n").forEach((line, index) => {
-      for (const [found] of line.matchAll(ANY_VALUE)) {
+      const spans = own.flatMap((pattern) =>
+        [...line.matchAll(pattern)].map((m) => [
+          m.index,
+          m.index + m[0].length,
+        ]),
+      );
+      for (const found of line.matchAll(ANY_VALUE)) {
+        const start = found.index;
+        const end = start + found[0].length;
+        if (spans.some(([from, to]) => from <= start && end <= to)) continue;
         problems.push(
-          `${path}:${index + 1}: "${found}" (${KEY_OF.get(found)})`,
+          `${path}:${index + 1}: "${found[0]}" (${KEY_OF.get(found[0])})`,
         );
       }
     });
@@ -156,8 +171,8 @@ export function validateValues(values: Partial<Values>): string[] {
     const given = values[key];
     if (given === undefined || given === "") {
       problems.push(`${key} is missing, for example "${example}".`);
-    } else if (given === value) {
-      problems.push(`${key} is still the template's "${value}".`);
+    } else if (key === "githubRepo" && isTemplateRepo(given)) {
+      problems.push(`githubRepo is the template's own repository, "${value}".`);
     } else if (!pattern.test(given)) {
       problems.push(`${key} "${given}" isn't valid, for example "${example}".`);
     }

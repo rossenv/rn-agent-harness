@@ -36,6 +36,24 @@ const COPY_ARGS = [
 const v = (key: Key) =>
   TEMPLATE_VALUES.find((field) => field.key === key)?.value ?? "";
 
+// A copy that reuses the template's accounts and Jira, and builds its names on the template's.
+const reuseArgs = () =>
+  [
+    ["--githubRepo", `${v("codeOwner")}/${v("appSlug")}-test`],
+    ["--codeOwner", v("codeOwner")],
+    ["--agentLogin", v("agentLogin")],
+    ["--agentId", v("agentId")],
+    ["--keychainService", `${v("appSlug")}-test-gh-agent`],
+    ["--jiraSite", v("jiraSite")],
+    ["--jiraKey", v("jiraKey")],
+    ["--iosBundleId", `${v("iosBundleId")}-test`],
+    ["--androidPackage", `${v("androidPackage")}test`],
+    ["--scheme", v("scheme")],
+    ["--appSlug", `${v("appSlug")}-test`],
+  ].flat();
+
+const RECORD = "scripts/template-copy.json";
+
 // A small stand-in for a fresh copy: the files apply treats specially, with the template's values.
 const FILES: Record<string, string> = {
   "package.json": `{\n  "name": "${v("appSlug")}",\n  "version": "0.2.0"\n}\n`,
@@ -103,6 +121,36 @@ describe("check", () => {
     expect(run.out).toBe("");
     expect(run.status).toBe(0);
   });
+
+  it("passes in a copy that reuses the template's accounts and builds names on its own", () => {
+    const repo = `${v("codeOwner")}/${v("appSlug")}-test`;
+    expect(cli(["apply", ...reuseArgs()], repo).status).toBe(0);
+    expect(read(".github/CODEOWNERS")).toBe(FILES[".github/CODEOWNERS"]);
+    const run = cli(["check"], repo);
+    expect(run.out).toBe("");
+    expect(run.status).toBe(0);
+  });
+
+  it("still fails on a template value the copy didn't choose", () => {
+    cli(["apply", ...COPY_ARGS]);
+    writeFileSync(
+      join(root, ".github/CODEOWNERS"),
+      `/AGENTS.md @alice\n/app.json @${v("codeOwner")}\n`,
+    );
+    const run = cli(["check"]);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain(
+      `.github/CODEOWNERS:2: "${v("codeOwner")}" (codeOwner)`,
+    );
+  });
+
+  it("fails, naming the file, when the copy's record of its values is broken", () => {
+    cli(["apply", ...COPY_ARGS]);
+    writeFileSync(join(root, RECORD), "{\n");
+    const run = cli(["check"]);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain(RECORD);
+  });
 });
 
 describe("apply", () => {
@@ -128,6 +176,17 @@ describe("apply", () => {
     expect(read("CHANGELOG.md")).toBe("# Changelog\n\n## [Unreleased]\n");
   });
 
+  it("records the copy's values, for the check", () => {
+    const run = cli(["apply", ...COPY_ARGS]);
+    expect(run.out).toContain(`wrote ${RECORD}`);
+    const expected = Object.fromEntries(
+      COPY_ARGS.flatMap((arg, i) =>
+        i % 2 === 0 ? [[arg.slice(2), COPY_ARGS[i + 1]]] : [],
+      ),
+    );
+    expect(JSON.parse(read(RECORD))).toEqual(expected);
+  });
+
   it("removes the template's build plan", () => {
     const run = cli(["apply", ...COPY_ARGS]);
     expect(run.out).toContain("removed docs/build-plan.md");
@@ -139,6 +198,8 @@ describe("apply", () => {
     expect(run.status).toBe(0);
     expect(run.out).toContain("would change .github/CODEOWNERS");
     expect(run.out).toContain("would remove docs/build-plan.md");
+    expect(run.out).toContain(`would write ${RECORD}`);
+    expect(existsSync(join(root, RECORD))).toBe(false);
     for (const [path, text] of Object.entries(FILES))
       expect(read(path)).toBe(text);
   });

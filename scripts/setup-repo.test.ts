@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import { TEMPLATE_VALUES, type Key } from "./template.ts";
+import { TEMPLATE_REPO, TEMPLATE_VALUES, type Key } from "./template.ts";
 
 const ROOT = resolve(__dirname, "..");
 
@@ -57,9 +57,9 @@ echo "gh $*" >> "$FAKE_LOG"
 case "$*" in
   "repo view --json nameWithOwner --jq .nameWithOwner") echo "$FAKE_REPO" ;;
   "api repos/$FAKE_REPO --jq .permissions.admin") echo "\${FAKE_ADMIN:-true}" ;;
-  "api user --jq .login") echo alice ;;
-  "api users/acme-agents --jq .id") echo 987654 ;;
-  "api users/"*) echo '{"message":"Not Found"}' >&2; exit 1 ;;
+  "api user --jq .login") echo "\${FAKE_USER:-alice}" ;;
+  "api users/nobody-here --jq .id") echo '{"message":"Not Found"}' >&2; exit 1 ;;
+  "api users/"*" --jq .id") echo "\${FAKE_AGENT_ID:-987654}" ;;
   "api repos/$FAKE_REPO/branches/main --silent") [ -n "\${FAKE_MAIN:-}" ] || exit 1 ;;
   "api repos/$FAKE_REPO/rulesets --jq .[].name") printf '%s' "\${FAKE_RULESETS:-}" ;;
 esac
@@ -221,6 +221,63 @@ describe("a full run", () => {
   });
 });
 
+describe("a copy that reuses the template's accounts and Jira", () => {
+  it("sets up, and passes the check with names built on the template's", () => {
+    const slug = `${v("appSlug")}-test`;
+    const repo = `${v("codeOwner")}/${slug}`;
+    const run = setup(
+      [
+        "--ticket",
+        `${v("jiraKey")}-1`,
+        "--app-slug",
+        slug,
+        "--scheme",
+        v("scheme"),
+        "--ios-bundle-id",
+        `${v("iosBundleId")}-test`,
+        "--android-package",
+        `${v("androidPackage")}test`,
+        "--agent-login",
+        v("agentLogin"),
+        "--jira-site",
+        v("jiraSite"),
+        "--jira-key",
+        v("jiraKey"),
+      ],
+      {
+        FAKE_REPO: repo,
+        FAKE_USER: v("codeOwner"),
+        FAKE_AGENT_ID: v("agentId"),
+      },
+    );
+    expect(run.status).toBe(0);
+    expect(read(".github/CODEOWNERS")).toBe(FILES[".github/CODEOWNERS"]);
+    expect(read(".agents/github-identity.sh")).toBe(
+      `service=${slug}-gh-agent\nid=${v("agentId")}+${v("agentLogin")}\n`,
+    );
+    expect(read("package.json")).toContain(`"name": "${slug}"`);
+    // CI runs the same check on the pushed commit.
+    expect(git(origin, "rev-parse", "develop")).toBe(
+      git(copy, "rev-parse", "HEAD"),
+    );
+    const check = spawnSync(
+      "node",
+      [
+        "--disable-warning=MODULE_TYPELESS_PACKAGE_JSON",
+        "scripts/template-values.ts",
+        "check",
+      ],
+      {
+        cwd: copy,
+        encoding: "utf8",
+        env: { ...process.env, GITHUB_REPOSITORY: repo },
+      },
+    );
+    expect(check.stdout + check.stderr).toBe("");
+    expect(check.status).toBe(0);
+  });
+});
+
 describe("a dry run", () => {
   it("changes no file, commit or GitHub setting, and shows what it would do", () => {
     const before = git(copy, "rev-parse", "HEAD");
@@ -260,6 +317,12 @@ describe("refusals", () => {
       "isn't a ticket ID",
     ],
     ["an unknown flag", [...FLAGS, "--colour", "red"], {}, "Turns a new copy"],
+    [
+      "the template itself",
+      FLAGS,
+      { FAKE_REPO: TEMPLATE_REPO },
+      "githubRepo is the template's own repository",
+    ],
     [
       "a gh login that isn't an admin",
       FLAGS,
