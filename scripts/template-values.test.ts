@@ -152,3 +152,46 @@ describe("apply", () => {
       expect(read(path)).toBe(text);
   });
 });
+
+describe("arguments", () => {
+  const unchanged = () => {
+    for (const [path, text] of Object.entries(FILES))
+      expect(read(path)).toBe(text);
+  };
+
+  it.each([
+    ["no command", []],
+    ["an unknown command", ["fix"]],
+    ["check with an argument", ["check", "--dry-run"]],
+  ])("shows the usage and fails for %s", (_name, args) => {
+    const run = cli(args);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain(
+      "Usage: template-values.ts check | apply [--dry-run] --<key> <value> ...",
+    );
+    unchanged();
+  });
+
+  it("refuses a key without --, and changes nothing", () => {
+    const args = [...COPY_ARGS];
+    args[0] = "githubRepo";
+    const run = cli(["apply", ...args]);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain('Expected --<key> <value>, got "githubRepo".');
+    unchanged();
+  });
+
+  it("refuses a last key with no value, and changes nothing", () => {
+    const run = cli(["apply", ...COPY_ARGS, "--extra"]);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain('Expected --<key> <value>, got "--extra".');
+    unchanged();
+  });
+
+  it("refuses --dry-run anywhere but first, rather than write the files", () => {
+    const run = cli(["apply", ...COPY_ARGS, "--dry-run"]);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain('got "--dry-run"');
+    unchanged();
+  });
+});
