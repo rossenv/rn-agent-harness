@@ -41,6 +41,10 @@ jobs:
         run: npm run -s git-rules -- commits "$BASE_SHA" "$HEAD_SHA"
       - name: Versions match
         run: npm run -s git-rules -- versions
+      # Passes in the template itself. In a copy it fails until scripts/setup-repo.sh has replaced
+      # the template's values (docs/setup.md). GitHub sets GITHUB_REPOSITORY.
+      - name: No template values
+        run: npm run -s template -- check
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
