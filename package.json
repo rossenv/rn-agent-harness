@@ -1,6 +1,6 @@
 {
   "name": "rn-agent-harness",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.30",
@@ -53,7 +53,8 @@
     "e2e:build:ios": "expo run:ios --configuration Release --no-bundler",
     "e2e:android": "maestro test --platform android .maestro",
     "e2e:ios": "maestro test --platform ios .maestro",
-    "git-rules": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-git-rules.ts"
+    "git-rules": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-git-rules.ts",
+    "template": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/template-values.ts"
   },
   "private": true,
   "engines": {

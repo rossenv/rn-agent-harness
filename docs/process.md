@@ -32,6 +32,7 @@ main → release/v1.4.5 → release/v1.5.0 → develop
 - Each hop is its own pull request. An agent may merge it once the check passes (ADR 0002).
 - A workflow opens the next back-merge pull request automatically. A person or agent steps in only to resolve a conflict.
 - Expect a conflict on the version and `CHANGELOG.md` when a hotfix reaches a release branch. Keep the release branch's version, and keep the hotfix's changelog entry under its own version.
+- Read the `CHANGELOG.md` part of every back-merge, even one that git merges without a conflict. A clean merge can put a newer release's lines under an older version's heading. If it does, fix it the way you'd resolve a conflict: on a `chore/...` branch, in a pull request that replaces the workflow's.
 
 Release branches merge into `main` in version order: `v1.4.5` before `v1.5.0`. If a release is dropped, close its branch; its fixes have already been passed forward.
 
@@ -52,6 +53,7 @@ Every commit starts with its ticket ID in parentheses:
 - Most pull requests need no review. A pull request that touches a rule file needs the owner's approval (ADR 0002).
 - Pull requests merge with a merge commit. Squash and rebase are off.
 - An agent may merge into `develop` or `release/*` once the check passes. Only a person merges into `main`.
+- To merge into `main`, the person ticks "Merge without waiting for requirements to be met (bypass rules)". A ruleset blocks every other update to `main`, and only repository admins may bypass it, through a pull request. The checkbox also skips the code-owner review, so read any rule-file changes before ticking it. It never skips the required check: wait for that to pass.
 - Teammates or agents can review any pull request. An AI review comment is advice; the check decides.
 
 ## Versions and the changelog
