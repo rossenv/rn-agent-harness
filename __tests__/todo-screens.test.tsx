@@ -162,6 +162,39 @@ describe("the TODO list screen", () => {
       "Buy bread",
     );
   });
+
+  describe("the count of items left", () => {
+    const eggs: Todo = { id: "3", title: "Buy eggs", done: false };
+
+    it.each([
+      ["one open item", [milk, bread], "1 item left"],
+      ["several open items", [milk, bread, eggs], "2 items left"],
+      ["every item done", [bread], "All done"],
+    ])("reads right with %s", async (_case, saved, text) => {
+      await openApp(saved);
+      expect(screen.getByTestId("todos-left")).toHaveTextContent(text, {
+        exact: true,
+      });
+    });
+
+    it("isn't shown when the list is empty", async () => {
+      await openApp([]);
+      expect(screen.queryByTestId("todos-left")).not.toBeOnTheScreen();
+    });
+
+    it("follows the items as they are completed and added", async () => {
+      const user = userEvent.setup();
+      await openApp([milk]);
+      expect(screen.getByTestId("todos-left")).toHaveTextContent("1 item left");
+
+      await user.press(screen.getByTestId("todo-toggle-1"));
+      expect(screen.getByTestId("todos-left")).toHaveTextContent("All done");
+
+      await user.type(screen.getByTestId("todo-input"), "Walk the dog");
+      await user.press(screen.getByTestId("todo-add"));
+      expect(screen.getByTestId("todos-left")).toHaveTextContent("1 item left");
+    });
+  });
 });
 
 describe("the TODO item screen", () => {
