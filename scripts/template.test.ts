@@ -112,6 +112,43 @@ describe("findTemplateValues", () => {
     ).toEqual([]);
   });
 
+  describe("with the copy's own values", () => {
+    const reusing = {
+      codeOwner: "rossenv",
+      agentLogin: "CodyKnox",
+      appSlug: "rn-agent-harness-test",
+      keychainService: "rn-agent-harness-test-gh-agent",
+    };
+
+    it("accepts a template value the copy chose, or one inside a name the copy chose", () => {
+      const text =
+        "@rossenv and CodyKnox own rn-agent-harness-test, in rn-agent-harness-test-gh-agent.";
+      expect(findTemplateValues([{ path: "a.md", text }], reusing)).toEqual([]);
+    });
+
+    it("still finds a template value outside the copy's own values", () => {
+      expect(
+        findTemplateValues(
+          [
+            {
+              path: "a.md",
+              text: "rn-agent-harness-test, not rn-agent-harness",
+            },
+          ],
+          reusing,
+        ),
+      ).toEqual(['a.md:1: "rn-agent-harness" (appSlug)']);
+    });
+
+    it("doesn't let a shorter copy value hide the template value around it", () => {
+      expect(
+        findTemplateValues([{ path: "a.md", text: "name: rn-agent-harness" }], {
+          appSlug: "agent",
+        }),
+      ).toEqual(['a.md:1: "rn-agent-harness" (appSlug)']);
+    });
+  });
+
   it("skips exactly the two files that must hold the template's values", () => {
     expect(SKIPPED_FILES).toEqual([
       "scripts/template.ts",
@@ -159,9 +196,18 @@ describe("validateValues", () => {
     ]);
   });
 
-  it("rejects a value left as the template's", () => {
-    expect(validateValues({ ...COPY, jiraKey: "RNAH" })).toEqual([
-      expect.stringContaining("jiraKey"),
+  it("accepts the template's own values, so a copy can reuse its accounts and Jira", () => {
+    const reused = Object.fromEntries(
+      TEMPLATE_VALUES.map(({ key, value }) => [key, value]),
+    );
+    expect(
+      validateValues({ ...reused, githubRepo: "rossenv/rn-agent-harnes-test" }),
+    ).toEqual([]);
+  });
+
+  it("refuses the template's own repository, so setup never rewrites the template", () => {
+    expect(validateValues({ ...COPY, githubRepo: TEMPLATE_REPO })).toEqual([
+      expect.stringContaining("githubRepo"),
     ]);
   });
 });

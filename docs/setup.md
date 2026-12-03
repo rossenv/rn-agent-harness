@@ -29,6 +29,10 @@ The copy has one branch, `develop`. Its first CI run fails on "No template value
 
 Agents push, open pull requests and merge as their own account, so GitHub can tell their work from yours and enforce what ADR 0002 says: only people merge into `main`, and a rule-file change needs a code owner's approval.
 
+**Already have one?** One agents' account can serve several copies, such as the template's and a test copy. Skip to step 4 and pass its login to `--agent-login`. Its `repo`-scope token works in every repository the account is invited to, so step 5 only adds it to the Keychain under the new copy's name. Your own account can be the code owner of several copies too.
+
+To create one:
+
 1. Sign up a new GitHub account for the copy's agents, such as `acme-agents`. GitHub allows one machine account per person, so use an email address of yours that no other account uses.
 2. Signed in as that account, create a **classic** token with only the `repo` scope. Don't add `workflow`: then GitHub refuses any agent push that changes `.github/workflows/`. A fine-grained token doesn't work for a collaborator on a repository that a personal account owns.
 3. Keep the token for step 5. Don't save it in a file.
@@ -55,7 +59,7 @@ scripts/setup-repo.sh --dry-run --ticket SHOP-1 --app-slug shopping-list --schem
 
 Then run it again without `--dry-run`. It:
 
-1. Replaces the template's values in every tracked file, starts a fresh `CHANGELOG.md` at version 0.1.0, removes the template's build plan, and checks that no template value is left.
+1. Replaces the template's values in every tracked file, starts a fresh `CHANGELOG.md` at version 0.1.0, and removes the template's build plan. It records your values in `scripts/template-copy.json`, then checks that no template value is left. A value you chose counts as yours even when it matches or contains the template's, such as a reused agents' account or an app slug built on the template's with `-test` added.
 2. Commits that to `develop` and pushes it.
 3. Sets up GitHub: merge commits only, a `main` branch, `develop` as the default branch, GitHub Actions allowed to create pull requests, the four rulesets in `.github/rulesets/`, and the agents' account invited with Write.
 
