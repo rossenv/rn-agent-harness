@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- `docs/setup.md` and `scripts/setup-repo.sh` turn a copy of this template into a new app's repository, and CI fails while a copy still has the template's own values. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
+
 ## [0.2.0] - 2026-12-03
 
 ### Added
