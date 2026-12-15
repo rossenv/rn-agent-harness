@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Turns a new copy of the template into your app's repository. docs/setup.md says when to run it.
 # A person runs it once, from the copy's root, on `develop`, logged in to gh as a repository admin.
+# If it stops partway, run it again with the same flags: it does only what is left.
 #
 #   scripts/setup-repo.sh --ticket SHOP-1 --app-slug shopping-list --scheme shoppinglist \
 #     --ios-bundle-id com.acme.shopping-list --android-package com.acme.shoppinglist \
@@ -14,7 +15,7 @@
 set -euo pipefail
 
 usage() {
-  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
   exit 1
 }
 
@@ -83,16 +84,24 @@ values=(
 template_values() {
   node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/template-values.ts "$@"
 }
+# apply writes this record. The working tree is clean here, so if it exists, it is committed, and so
+# are the replaced values: an earlier run stopped later than that.
+replaced=false
+if [ -f scripts/template-copy.json ]; then replaced=true; fi
 if $dry_run; then
   template_values apply --dry-run "${values[@]}"
 else
   template_values apply "${values[@]}"
-  # A longer or shorter name can shift a Markdown table.
-  npx prettier --write --log-level warn .
+  if ! $replaced; then
+    # A longer or shorter name can shift a Markdown table.
+    npx prettier --write --log-level warn .
+  fi
   GITHUB_REPOSITORY="$repo" template_values check
 fi
-run git add -A
-run git commit -m "($ticket): Set up $app_slug from the template"
+if ! $replaced; then
+  run git add -A
+  run git commit -m "($ticket): Set up $app_slug from the template"
+fi
 run git push origin develop
 
 echo "2. Setting up GitHub"

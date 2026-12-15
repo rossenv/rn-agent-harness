@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `scripts/setup-repo.sh` can finish a setup that stopped partway, such as when the push failed: run it again with the same flags. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

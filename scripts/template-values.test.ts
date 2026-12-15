@@ -204,6 +204,53 @@ describe("apply", () => {
       expect(read(path)).toBe(text);
   });
 
+  // Names built on the template's still contain its values, so a second pass would replace them again.
+  it.each([
+    ["apply", []],
+    ["a dry run", ["--dry-run"]],
+  ])("changes nothing when it has already run: %s", (_name, flags) => {
+    const repo = `${v("codeOwner")}/${v("appSlug")}-test`;
+    expect(cli(["apply", ...reuseArgs()], repo).status).toBe(0);
+    const changelog = "# Changelog\n\n## [0.4.0] - 2027-01-01\n\n- A cart.\n";
+    writeFileSync(join(root, "CHANGELOG.md"), changelog);
+    const paths = [...Object.keys(FILES), RECORD].filter((path) =>
+      existsSync(join(root, path)),
+    );
+    const before = paths.map(read);
+
+    const run = cli(["apply", ...flags, ...reuseArgs()], repo);
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("already replaced");
+    expect(run.out).not.toMatch(/changed |would |wrote |removed /);
+    expect(paths.map(read)).toEqual(before);
+  });
+
+  it("refuses other values once it has run, names each, and changes nothing", () => {
+    cli(["apply", ...COPY_ARGS]);
+    const before = [read("package.json"), read(RECORD)];
+    const run = cli([
+      "apply",
+      ...COPY_ARGS.map((arg) =>
+        arg === "alice" ? "bob" : arg === "SHOP" ? "STORE" : arg,
+      ),
+    ]);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain(RECORD);
+    expect(run.out).toContain('codeOwner is "alice" there, not "bob"');
+    expect(run.out).toContain('jiraKey is "SHOP" there, not "STORE"');
+    expect(run.out).not.toContain("agentLogin is");
+    expect([read("package.json"), read(RECORD)]).toEqual(before);
+  });
+
+  it("refuses to run over a broken record, and changes nothing", () => {
+    writeFileSync(join(root, RECORD), "{ not json");
+    const run = cli(["apply", ...COPY_ARGS]);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain(`${RECORD} isn't valid JSON`);
+    expect(read("package.json")).toBe(FILES["package.json"]);
+    expect(read(RECORD)).toBe("{ not json");
+  });
+
   it("refuses bad values and changes nothing", () => {
     const run = cli(["apply", "--githubRepo", "acme"]);
     expect(run.status).toBe(1);
