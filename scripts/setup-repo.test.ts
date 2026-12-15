@@ -221,6 +221,130 @@ describe("a full run", () => {
   });
 });
 
+describe("a run after one that stopped partway", () => {
+  // Every file in the copy's last commit, with its content's hash.
+  const tree = () => git(copy, "ls-tree", "-r", "HEAD");
+  const SUBJECT = "(SHOP-1): Set up shopping-list from the template";
+
+  function commitAll(message: string) {
+    git(copy, "add", "-A");
+    git(
+      copy,
+      "-c",
+      "user.name=Alice",
+      "-c",
+      "user.email=alice@example.com",
+      "commit",
+      "-qm",
+      message,
+    );
+  }
+
+  // Origin refuses the push, as GitHub does when the login or the network fails.
+  function stopAtThePush() {
+    const hook = join(origin, "hooks/pre-receive");
+    mkdirSync(dirname(hook), { recursive: true });
+    writeFileSync(hook, "#!/bin/sh\nexit 1\n");
+    chmodSync(hook, 0o755);
+    const run = setup(FLAGS);
+    expect(run.status).not.toBe(0);
+    expect(git(copy, "log", "-1", "--format=%s")).toBe(SUBJECT);
+    expect(writes()).toEqual([]);
+    rmSync(hook);
+    rmSync(log);
+  }
+
+  it("pushes the setup commit it already made, and sets up GitHub", () => {
+    stopAtThePush();
+    const head = git(copy, "rev-parse", "HEAD");
+
+    const run = setup(FLAGS);
+    expect(run.out).toContain("already replaced");
+    expect(run.status).toBe(0);
+    expect(git(copy, "rev-parse", "HEAD")).toBe(head);
+    expect(git(copy, "status", "--porcelain")).toBe("");
+    expect(git(origin, "rev-parse", "develop")).toBe(head);
+    expect(writes()).toHaveLength(9);
+    expect(calls()).not.toContainEqual(expect.stringMatching(/^npx /));
+  });
+
+  it("carries on from a commit a person made after a stop before the commit", () => {
+    const leftover = `Ask @${v("codeOwner")}.\n`;
+    expect(setup(FLAGS, { FAKE_PRETTIER_LEAVES: leftover.trim() }).status).toBe(
+      1,
+    );
+    writeFileSync(
+      join(copy, ".github/CODEOWNERS"),
+      read(".github/CODEOWNERS").replace(leftover, ""),
+    );
+    commitAll("(SHOP-1): Set up the app");
+    const head = git(copy, "rev-parse", "HEAD");
+
+    expect(setup(FLAGS).status).toBe(0);
+    expect(git(copy, "rev-parse", "HEAD")).toBe(head);
+    expect(git(origin, "rev-parse", "develop")).toBe(head);
+    expect(writes()).toHaveLength(9);
+  });
+
+  it("keeps the copy's own work since the setup commit", () => {
+    expect(setup(FLAGS).status).toBe(0);
+    writeFileSync(
+      join(copy, "CHANGELOG.md"),
+      "# Changelog\n\n## [Unreleased]\n\n- A cart. (SHOP-2)\n",
+    );
+    commitAll("(SHOP-2): Add a cart");
+    const before = tree();
+
+    expect(setup(FLAGS).status).toBe(0);
+    expect(tree()).toBe(before);
+    expect(git(copy, "log", "-1", "--format=%s")).toBe("(SHOP-2): Add a cart");
+  });
+
+  it("stops before pushing when the setup commit still has a template value", () => {
+    stopAtThePush();
+    const pushed = git(origin, "rev-parse", "develop");
+    writeFileSync(join(copy, "notes.md"), `Ask @${v("codeOwner")}.\n`);
+    commitAll("(SHOP-1): Add notes");
+
+    const run = setup(FLAGS);
+    expect(run.status).toBe(1);
+    expect(run.out).toContain("still has the template's values");
+    expect(git(origin, "rev-parse", "develop")).toBe(pushed);
+    expect(writes()).toEqual([]);
+  });
+
+  it("stops when a flag differs from the first run's, and changes nothing", () => {
+    stopAtThePush();
+    const pushed = git(origin, "rev-parse", "develop");
+    const before = tree();
+
+    const run = setup(
+      FLAGS.map((arg) => (arg === "acme-agents" ? "other-agents" : arg)),
+    );
+    expect(run.status).toBe(1);
+    expect(run.out).toContain(
+      'agentLogin is "acme-agents" there, not "other-agents"',
+    );
+    expect(tree()).toBe(before);
+    expect(git(copy, "status", "--porcelain")).toBe("");
+    expect(git(origin, "rev-parse", "develop")).toBe(pushed);
+    expect(writes()).toEqual([]);
+  });
+
+  it("shows on a dry run that only the push and GitHub are left", () => {
+    stopAtThePush();
+    const pushed = git(origin, "rev-parse", "develop");
+
+    const run = setup(["--dry-run", ...FLAGS]);
+    expect(run.status).toBe(0);
+    expect(run.out).not.toContain("would change");
+    expect(run.out).not.toContain("would run: git commit");
+    expect(run.out).toContain("would run: git push origin develop");
+    expect(git(origin, "rev-parse", "develop")).toBe(pushed);
+    expect(writes()).toEqual([]);
+  });
+});
+
 describe("a copy that reuses the template's accounts and Jira", () => {
   it("sets up, and passes the check with names built on the template's", () => {
     const slug = `${v("appSlug")}-test`;

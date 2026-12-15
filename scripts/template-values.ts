@@ -7,6 +7,7 @@
 //     text file, starts a fresh CHANGELOG.md at 0.1.0, removes the template's build plan, and
 //     records the copy's values in scripts/template-copy.json, so the check can tell a value the copy
 //     chose (its agents' account, say, reused from the template) from one left over.
+//     Once that record exists, apply changes nothing, and refuses values that differ from it.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
@@ -21,6 +22,7 @@ import {
   SKIPPED_FILES,
   TEMPLATE_REPO,
   validateValues,
+  type Key,
   type Values,
 } from "./template.ts";
 
@@ -48,6 +50,18 @@ function currentRepo(): string {
   }
 }
 
+// The copy's record of its values, or undefined before apply has run.
+function readRecord(): Partial<Values> | undefined {
+  if (!existsSync(RECORD)) return undefined;
+  try {
+    return JSON.parse(readFileSync(RECORD, "utf8"));
+  } catch {
+    throw new Error(
+      `${RECORD} isn't valid JSON. apply writes it; restore it from git.`,
+    );
+  }
+}
+
 function check(): number {
   const repo = currentRepo();
   if (isTemplateRepo(repo)) {
@@ -56,18 +70,10 @@ function check(): number {
     );
     return 0;
   }
-  let copy: Partial<Values> = {};
-  if (existsSync(RECORD)) {
-    try {
-      copy = JSON.parse(readFileSync(RECORD, "utf8"));
-    } catch {
-      console.error(
-        `${RECORD} isn't valid JSON. apply writes it; restore it from git.`,
-      );
-      return 1;
-    }
-  }
-  const problems = findTemplateValues(trackedTextFiles("."), copy);
+  const problems = findTemplateValues(
+    trackedTextFiles("."),
+    readRecord() ?? {},
+  );
   if (problems.length === 0) return 0;
   console.error(
     `${repo || "This repository"} still has the template's values. ` +
@@ -88,6 +94,24 @@ function parseValues(args: string[]): Partial<Values> {
   return values;
 }
 
+// A second pass would reset the changelog and the version, and replace the template's name again
+// inside a name the copy built on it.
+function compareWithRecord(values: Values, record: Partial<Values>): number {
+  const different = (Object.keys(values) as Key[]).filter(
+    (key) => values[key] !== record[key],
+  );
+  if (different.length === 0) {
+    console.log(`The values are already replaced (${RECORD}).`);
+    return 0;
+  }
+  console.error(
+    `The values are already replaced, with others than these. See ${RECORD}:`,
+  );
+  for (const key of different)
+    console.error(`  ${key} is "${record[key]}" there, not "${values[key]}"`);
+  return 1;
+}
+
 function apply(args: string[]): number {
   const dryRun = args[0] === "--dry-run";
   const given = parseValues(dryRun ? args.slice(1) : args);
@@ -97,6 +121,8 @@ function apply(args: string[]): number {
     return 1;
   }
   const values = given as Values;
+  const record = readRecord();
+  if (record) return compareWithRecord(values, record);
   const changes = new Map<string, string>();
   for (const { path, text } of trackedTextFiles(".")) {
     if (SKIPPED_FILES.includes(path) || TEMPLATE_ONLY_FILES.includes(path))

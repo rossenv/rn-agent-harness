@@ -63,7 +63,7 @@ Then run it again without `--dry-run`. It:
 2. Commits that to `develop` and pushes it.
 3. Sets up GitHub: merge commits only, a `main` branch, `develop` as the default branch, GitHub Actions allowed to create pull requests, the four rulesets in `.github/rulesets/`, and the agents' account invited with Write.
 
-If it stops partway, fix what it names and run it again: it skips rulesets that already exist.
+If it stops partway, fix what it names and run it again with the same flags: it does only what is left. If it stopped before its commit, it leaves the replaced values uncommitted. Once you have fixed the problem, commit them yourself with the setup ticket's ID, then run it again.
 
 ## 5. Connect the agents' account
 
