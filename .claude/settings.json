@@ -77,6 +77,7 @@
         "./.agents",
         "./.mcp.json",
         "./.github",
+        "./.githooks",
         "./scripts",
         "./docs/adr",
         "./eslint.config.js",
@@ -119,6 +120,15 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/.agents/hooks/protect-files.mts"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.agents/hooks/merge-guard.mts"
           }
         ]
       }

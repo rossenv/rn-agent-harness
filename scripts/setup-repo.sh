@@ -11,11 +11,12 @@
 #    fresh CHANGELOG.md at 0.1.0, and commits and pushes that to `develop`.
 # 2. Sets up GitHub: merge commits only, `main`, `develop` as the default branch, Actions allowed to
 #    open pull requests, the rulesets in .github/rulesets/, and the agents' account invited with Write.
+#    A private repository on GitHub Free refuses rulesets: then it skips them and says what that leaves.
 # --dry-run changes nothing: it shows the files it would change and the commands it would run.
 set -euo pipefail
 
 usage() {
-  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'
   exit 1
 }
 
@@ -102,7 +103,8 @@ if ! $replaced; then
   run git add -A
   run git commit -m "($ticket): Set up $app_slug from the template"
 fi
-run git push origin develop
+# The one direct push the process allows: npm ci has turned the pre-push hook on (docs/setup.md §2).
+run git push --no-verify origin develop
 
 echo "2. Setting up GitHub"
 run gh api -X PATCH "repos/$repo" --silent \
@@ -115,17 +117,48 @@ fi
 run gh api -X PATCH "repos/$repo" --silent -f default_branch=develop
 run gh api -X PUT "repos/$repo/actions/permissions/workflow" --silent \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
-existing="$(gh api "repos/$repo/rulesets" --jq '.[].name')"
-for file in .github/rulesets/*.json; do
-  name="$(node -p "require('./$file').name")"
-  if grep -qxF "$name" <<<"$existing"; then
-    echo "  ruleset \"$name\" exists, left as it is"
-  else
-    run gh api -X POST "repos/$repo/rulesets" --silent --input "$file"
+# GitHub refuses rulesets in a private repository on GitHub Free, at the list or at the first
+# create, with an answer that names the upgrade. Then the copy goes on without them (docs/setup.md).
+private="$(gh api "repos/$repo" --jq .private)"
+free=false
+err="$(git rev-parse --git-dir)/setup-repo.err" # GitHub's answer when a call fails
+trap 'rm -f "$err"' EXIT
+free_refusal() {
+  [ "$private" = true ] && grep -q "Upgrade to GitHub Pro" "$err"
+}
+if existing="$(gh api "repos/$repo/rulesets" --jq '.[].name' 2>"$err")"; then
+  for file in .github/rulesets/*.json; do
+    name="$(node -p "require('./$file').name")"
+    if grep -qxF "$name" <<<"$existing"; then
+      echo "  ruleset \"$name\" exists, left as it is"
+    elif $dry_run; then
+      run gh api -X POST "repos/$repo/rulesets" --silent --input "$file"
+    elif ! gh api -X POST "repos/$repo/rulesets" --silent --input "$file" 2>"$err"; then
+      free_refusal || { cat "$err" >&2; fail "GitHub refused the ruleset in $file."; }
+      free=true
+      break
+    fi
+  done
+  if $dry_run && [ "$private" = true ]; then
+    echo "  (on GitHub Free, a private repository refuses these, and the run would skip them)"
   fi
-done
+elif free_refusal; then
+  free=true
+else
+  cat "$err" >&2
+  fail "GitHub didn't list the rulesets of $repo."
+fi
+if $free; then
+  echo "  GitHub refused the rulesets: $repo is private on GitHub Free. Skipped them all."
+  echo "  GitHub won't enforce pull requests into develop, main and release/*, the required check,"
+  echo "  people-only merges into main, code-owner review of rule files, or the tag rules."
+  echo "  The agents' hooks and the pre-push hook still apply. See docs/setup.md, \"A private copy on GitHub Free\"."
+fi
 run gh api -X PUT "repos/$repo/collaborators/$agent_login" --silent -f permission=push
 
 echo "Done$($dry_run && echo ' (dry run: nothing changed)'). Next, docs/setup.md:"
 echo "  - $agent_login accepts the invite and creates its token."
 echo "  - Each teammate puts the token in the Keychain as $app_slug-gh-agent."
+if $free; then
+  echo "  - Each teammate runs npm install, which turns the pre-push hook on."
+fi

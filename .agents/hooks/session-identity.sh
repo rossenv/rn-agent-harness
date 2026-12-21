@@ -10,4 +10,5 @@ if security find-generic-password -s rn-agent-harness-gh-agent >/dev/null 2>&1; 
 else
   echo "GitHub: no agent token in the Keychain (rn-agent-harness-gh-agent), so git and gh use the teammate's own login. Tell the teammate before pushing or opening a pull request."
 fi
+sh "$CLAUDE_PROJECT_DIR/.agents/hooks/check-git-hooks.sh" "$CLAUDE_PROJECT_DIR"
 exit 0

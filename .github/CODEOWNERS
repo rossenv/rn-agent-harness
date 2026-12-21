@@ -12,6 +12,7 @@
 
 # CI and its checks
 /.github/           @rossenv
+/.githooks/         @rossenv
 /scripts/           @rossenv
 
 # Decisions

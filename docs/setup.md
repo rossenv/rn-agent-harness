@@ -23,6 +23,8 @@ The template keeps its own values, such as its app ID, GitHub owner and Jira key
    npm ci
    ```
 
+`npm ci` also turns on the pre-push hook in `.githooks/`, which refuses direct pushes to `develop`, `main` and `release/*`, and pushes of `v*` tags. They change through pull requests.
+
 The copy has one branch, `develop`. Its first CI run fails on "No template values". That's expected until step 4.
 
 ## 3. Create the agents' GitHub account
@@ -61,7 +63,9 @@ Then run it again without `--dry-run`. It:
 
 1. Replaces the template's values in every tracked file, starts a fresh `CHANGELOG.md` at version 0.1.0, and removes the template's build plan. It records your values in `scripts/template-copy.json`, then checks that no template value is left. A value you chose counts as yours even when it matches or contains the template's, such as a reused agents' account or an app slug built on the template's with `-test` added.
 2. Commits that to `develop` and pushes it.
-3. Sets up GitHub: merge commits only, a `main` branch, `develop` as the default branch, GitHub Actions allowed to create pull requests, the four rulesets in `.github/rulesets/`, and the agents' account invited with Write.
+3. Sets up GitHub: merge commits only, a `main` branch, `develop` as the default branch, GitHub Actions allowed to create pull requests, the four rulesets in `.github/rulesets/`, and the agents' account invited with Write. A private repository on GitHub Free refuses rulesets: the script then skips them, says what that leaves unenforced, and goes on. See [A private copy on GitHub Free](#a-private-copy-on-github-free).
+
+Its push to `develop` in step 2 is the one direct push the process allows, so it skips the pre-push hook.
 
 If it stops partway, fix what it names and run it again with the same flags: it does only what is left. If it stopped before its commit, it leaves the replaced values uncommitted. Once you have fixed the problem, commit them yourself with the setup ticket's ID, then run it again.
 
@@ -94,7 +98,7 @@ Agents act as you in Jira, within the limits of ADR 0006.
 All of these should pass:
 
 1. On GitHub, the CI run for the setup commit on `develop` passes, including "No template values".
-2. **Settings → Rules** lists four rulesets: "Protected branches (develop, main, release)", "Rule-file review", "Main: people merge (admin only)" and "Release tags (no move or delete)".
+2. **Settings → Rules** lists four rulesets: "Protected branches (develop, main, release)", "Rule-file review", "Main: people merge (admin only)" and "Release tags (no move or delete)". On a private copy on GitHub Free it lists none, as the setup script said.
 3. The four checks pass locally:
 
    ```bash
@@ -107,14 +111,43 @@ All of these should pass:
 4. The app builds and its flows pass on each platform: see `.maestro/README.md`.
 5. An agent session uses the agents' account: in Claude Code or Codex, ask the agent to run `gh api user --jq .login`. It should print the agents' account.
 6. An agent can start a ticket: ask it to run the `start-ticket` skill on a test ticket, with a dry run.
+7. The pre-push hook is on: `git config core.hooksPath` prints `.githooks`.
+
+## A private copy on GitHub Free
+
+GitHub offers rulesets, protected branches and code owners in private repositories only on its paid plans (Pro for an account, Team for an organization). A public copy, or a private one on a paid plan, has all of this setup. A private copy on GitHub Free doesn't, and the setup script skips the rulesets there.
+
+**What GitHub no longer enforces:**
+
+- Changes to `develop`, `main` and `release/*` only through pull requests.
+- The required `check` before a merge.
+- Only people merge into `main` (ADR 0002).
+- A code owner's approval of a rule-file change.
+- The tag rules: no moving or deleting a `v*` tag.
+
+**What still applies:**
+
+- **To everyone:** the pre-push hook refuses direct pushes to `develop`, `main` and `release/*`, and pushes of `v*` tags. It's a guard rail, not a lock. A person can skip it with `--no-verify`, and edits on the GitHub website or through its API never meet it.
+- **To agents, in Claude Code and Codex:**
+  - They can't skip or switch off the pre-push hook.
+  - They can't merge or write a protected branch through `gh api`.
+  - They can't merge into `main`.
+  - They can merge into `develop` or `release/*` only once `check` has passed on the pull request's head.
+  - They still can't write rule files with their file tools.
+  - Each session warns when the pre-push hook is off.
+- **To people:** nothing but the hook. Code-owner review of rule files rests on the team's habit.
+
+**Actions minutes.** A private repository on GitHub Free gets about 2,000 Linux minutes a month. The E2E workflow, up to 45 minutes per pull request, uses most of them. It isn't a required check, so you can turn it off under **Actions**. When the minutes run out, `check` stops reporting, and agents can't merge until next month or until you add a payment method.
+
+To get the rulesets back, make the repository public or move to a paid plan, then run `scripts/setup-repo.sh` again with the same flags. It creates the rulesets it finds missing.
 
 ## Joining an existing copy
 
 A teammate who joins a copy that is already set up needs only part of this:
 
-1. Section 1, then clone the copy and run `nvm install` and `npm ci`.
+1. Section 1, then clone the copy and run `nvm install` and `npm ci`. `npm ci` turns the pre-push hook on.
 2. Get the agents' token from whoever keeps it, and add it to your Keychain (step 5).
 3. Connect Jira (step 6).
-4. Check items 3 to 6 of step 7.
+4. Check items 3 to 7 of step 7.
 
 Then read `AGENTS.md`, `docs/process.md` and `docs/agent-playbook.md`.

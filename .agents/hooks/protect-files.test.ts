@@ -45,6 +45,7 @@ const RULE_FILES = [
   ".mcp.json",
   ".github/workflows/ci.yml",
   ".github/CODEOWNERS",
+  ".githooks/pre-push",
   "scripts/git-rules.ts",
   "scripts/tsconfig.json",
   "docs/adr/0002-rule-files-and-who-merges.md",
@@ -195,6 +196,67 @@ describe("commands only a person runs (ADR 0001, ADR 0002)", () => {
     "git log --tags --oneline",
     "echo 'use --admin carefully' && git push origin develop",
     "gh release view v1.2.0",
+  ])("allows %j", (command) => {
+    expect(bash(command).status).toBe(0);
+  });
+});
+
+describe("ways around the pre-push hook and the merge guard", () => {
+  it.each([
+    ["git push --no-verify origin develop", "--no-verify"],
+    ["git -C . push origin feat/x --no-verify", "--no-verify"],
+    ["git config core.hooksPath /dev/null", "core.hooksPath"],
+    ["git config --unset core.hookspath", "core.hooksPath"],
+    ["git -c core.hooksPath=/dev/null push origin develop", "core.hooksPath"],
+    [
+      "GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=x git push",
+      "core.hooksPath",
+    ],
+    ["sed -i '' s/githooks/x/ .git/config", ".git/config"],
+    ["echo x >> .git/config", ".git/config"],
+    ["gh api -X PUT repos/o/r/pulls/12/merge", "gh pr merge"],
+    ["gh api repos/o/r/merges -f base=develop -f head=x", "gh pr merge"],
+    [
+      "gh api graphql -f query='mutation{mergePullRequest(input:{})}'",
+      "gh pr merge",
+    ],
+    [
+      "gh api repos/o/r/git/refs -f ref=refs/heads/develop -f sha=abc",
+      "pull request",
+    ],
+    [
+      "gh api -X PATCH repos/o/r/git/refs/heads/main -f sha=abc",
+      "pull request",
+    ],
+    ["gh api -X DELETE repos/o/r/git/refs/heads/release/1.0.0", "pull request"],
+    ["gh api -X PUT repos/o/r/contents/README.md -f message=x", "pull request"],
+    [
+      "gh api --method=POST repos/o/r/git/refs --input ref.json",
+      "pull request",
+    ],
+    ["gh api graphql -f query='mutation{updateRef(input:{})}'", "pull request"],
+    [
+      "gh api repos/o/r/git/refs \\\n  -f ref=refs/heads/develop -f sha=abc",
+      "pull request",
+    ],
+    ["gh api -X PUT \\\n  repos/o/r/pulls/12/merge", "gh pr merge"],
+    ["git push \\\n  --no-verify origin develop", "--no-verify"],
+  ])("blocks %j", (command, why) => {
+    const run = bash(command);
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain(why);
+  });
+
+  it.each([
+    "git push --dry-run origin develop",
+    "git push -n origin feat/x",
+    "git config user.name x",
+    "gh api repos/o/r/pulls/12",
+    "gh api repos/o/r/pulls/12/files",
+    "gh api repos/o/r/git/refs/heads/develop",
+    "gh api -X GET repos/o/r/contents/README.md",
+    "gh api -X PATCH repos/o/r/pulls/12 -F body=@body.md",
+    "git push origin develop",
   ])("allows %j", (command) => {
     expect(bash(command).status).toBe(0);
   });
