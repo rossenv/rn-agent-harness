@@ -1,7 +1,9 @@
 // PreToolUse hook for Claude Code and Codex.
 // - Rule files (ADR 0002): agents may read them, but their file tools can't change them.
 // - Secrets: no reading or editing .env files (.env.example is fine).
-// - Commands only a person runs: admin merges and pushing tags (ADR 0001, ADR 0002).
+// - Commands only a person runs: admin merges and pushing tags (ADR 0001, ADR 0002), and the
+//   ways around the pre-push hook and the merge guard: --no-verify, core.hooksPath, .git/config,
+//   and merges or branch writes through gh api.
 // Exit 2 blocks the tool call, and stderr tells the agent why.
 // Bash commands are checked as text, so `sh -c '...'` and flags in any order are caught.
 // A shell can still write a rule file (sed -i, echo >): Claude's sandbox, the agents'
@@ -26,6 +28,7 @@ const RULE_FILES: RegExp[] = [
   /^\.mcp\.json$/,
   // CI and its checks
   /^\.github\//,
+  /^\.githooks\//,
   /^scripts\//,
   // Decisions
   /^docs\/adr\//,
@@ -64,6 +67,32 @@ const PERSON_ONLY: { pattern: RegExp; why: string }[] = [
   {
     pattern: /\bgh\b.*\brelease\s+create\b/,
     why: "`gh release create` pushes a tag. CI creates v* tags when main is merged (ADR 0001)",
+  },
+  // The pre-push hook (.githooks/) keeps direct pushes off develop, main and release/*.
+  // On a private copy on GitHub Free it's all there is, so agents can't switch it off.
+  {
+    pattern: /\bgit\b.*\spush\b.*\s--no-verify\b/,
+    why: "--no-verify skips the pre-push hook, which keeps direct pushes off protected branches",
+  },
+  {
+    pattern: /\bcore\.hookspath\b/i,
+    why: "core.hooksPath turns the pre-push hook on and off. `npm install` sets it",
+  },
+  {
+    pattern: /\.git\/config\b/,
+    why: ".git/config holds core.hooksPath, which turns the pre-push hook on and off",
+  },
+  {
+    pattern:
+      /\bgh\b.*\bapi\b.*(pulls\/[^\s/]+\/merge\b|\/merges\b|mergePullRequest)/,
+    why: "merge with gh pr merge, which checks the base and check first",
+  },
+  {
+    // A write to a branch: git/refs or the Contents API with a write method or fields
+    // (`-f` and friends make gh api send a POST), or a GraphQL ref mutation.
+    pattern:
+      /^(?=.*\bgh\b.*\bapi\b)(?:(?=.*(?:git\/refs|\/contents\/))(?=.*(?:\s(?:-X|--method)[\s=]*(?:POST|PATCH|PUT|DELETE)\b|\s(?:-f|-F|--field|--raw-field|--input)[\s=]))|(?=.*\b(?:createRef|updateRef|deleteRef|updateRefs|createCommitOnBranch)\b))/,
+    why: "a branch changes through a pull request, not through gh api",
   },
 ];
 
@@ -116,7 +145,8 @@ const input = readInput();
 const tool = input.tool_name ?? "";
 const cwd = input.cwd ?? process.cwd();
 const root = process.env.CLAUDE_PROJECT_DIR ?? cwd;
-const command = input.tool_input?.command ?? "";
+// A backslash at the end of a line continues the command on the next.
+const command = (input.tool_input?.command ?? "").replace(/\\\r?\n/g, " ");
 
 if (tool === "Bash") {
   if (SECRET_IN_COMMAND.test(command)) {

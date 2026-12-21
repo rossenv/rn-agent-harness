@@ -20,6 +20,9 @@ const ROOT = resolve(__dirname, "..");
 jest.setTimeout(60_000);
 
 const REPO = "acme/shopping-list";
+// What gh prints when GitHub refuses rulesets in a private repository on GitHub Free.
+const UPGRADE =
+  "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)";
 const RULESETS = [
   ".github/rulesets/main-people-merge.json",
   ".github/rulesets/protected-branches.json",
@@ -57,11 +60,16 @@ echo "gh $*" >> "$FAKE_LOG"
 case "$*" in
   "repo view --json nameWithOwner --jq .nameWithOwner") echo "$FAKE_REPO" ;;
   "api repos/$FAKE_REPO --jq .permissions.admin") echo "\${FAKE_ADMIN:-true}" ;;
+  "api repos/$FAKE_REPO --jq .private") echo "\${FAKE_PRIVATE:-false}" ;;
   "api user --jq .login") echo "\${FAKE_USER:-alice}" ;;
   "api users/nobody-here --jq .id") echo '{"message":"Not Found"}' >&2; exit 1 ;;
   "api users/"*" --jq .id") echo "\${FAKE_AGENT_ID:-987654}" ;;
   "api repos/$FAKE_REPO/branches/main --silent") [ -n "\${FAKE_MAIN:-}" ] || exit 1 ;;
-  "api repos/$FAKE_REPO/rulesets --jq .[].name") printf '%s' "\${FAKE_RULESETS:-}" ;;
+  "api repos/$FAKE_REPO/rulesets --jq .[].name")
+    [ "\${FAKE_REFUSE:-}" != get ] || { echo "$FAKE_UPGRADE" >&2; exit 1; }
+    printf '%s' "\${FAKE_RULESETS:-}" ;;
+  "api -X POST repos/$FAKE_REPO/rulesets "*)
+    [ "\${FAKE_REFUSE:-}" != post ] || { echo "$FAKE_UPGRADE" >&2; exit 1; } ;;
 esac
 `;
 // FAKE_PRETTIER_LEAVES puts a template value back in a tracked file after apply.
@@ -116,6 +124,7 @@ function setup(args: string[], env: Record<string, string> = {}) {
       PATH: `${join(dir, "bin")}:${process.env.PATH}`,
       FAKE_LOG: log,
       FAKE_REPO: REPO,
+      FAKE_UPGRADE: UPGRADE,
       GIT_AUTHOR_NAME: "Alice",
       GIT_AUTHOR_EMAIL: "alice@example.com",
       GIT_COMMITTER_NAME: "Alice",
@@ -218,6 +227,96 @@ describe("a full run", () => {
       `gh api -X POST repos/${REPO}/rulesets --silent --input .github/rulesets/main-people-merge.json`,
       `gh api -X POST repos/${REPO}/rulesets --silent --input .github/rulesets/protected-branches.json`,
     ]);
+  });
+});
+
+describe("a private copy on GitHub Free", () => {
+  const rulesetPosts = () =>
+    writes().filter((call) => call.includes(`repos/${REPO}/rulesets`));
+  const invite = `gh api -X PUT repos/${REPO}/collaborators/acme-agents --silent -f permission=push`;
+
+  it.each([
+    ["get", 0],
+    ["post", 1],
+  ])(
+    "skips the rulesets when GitHub refuses the %s, warns, and still invites the agents' account",
+    (refuse, posts) => {
+      const run = setup(FLAGS, { FAKE_PRIVATE: "true", FAKE_REFUSE: refuse });
+      expect(run.status).toBe(0);
+      expect(rulesetPosts()).toHaveLength(Number(posts));
+      expect(run.out).toContain(
+        `GitHub refused the rulesets: ${REPO} is private on GitHub Free. Skipped them all.`,
+      );
+      expect(run.out).toContain(
+        "  - Each teammate runs npm install, which turns the pre-push hook on.",
+      );
+      expect(writes()).toContain(invite);
+    },
+  );
+
+  it.each(["get", "post"])(
+    "stops on any other refusal of the %s on a private repository",
+    (refuse) => {
+      const run = setup(FLAGS, {
+        FAKE_PRIVATE: "true",
+        FAKE_REFUSE: refuse,
+        FAKE_UPGRADE: "gh: Resource not accessible by integration (HTTP 403)",
+      });
+      expect(run.status).not.toBe(0);
+      expect(run.out).toContain("Resource not accessible by integration");
+      expect(run.out).not.toContain("Skipped them all");
+      expect(writes()).not.toContain(invite);
+    },
+  );
+
+  it("stops on the refusal of the create when the repository is public", () => {
+    const run = setup(FLAGS, { FAKE_PRIVATE: "false", FAKE_REFUSE: "post" });
+    expect(run.status).not.toBe(0);
+    expect(run.out).toContain("Upgrade to GitHub Pro");
+    expect(writes()).not.toContain(invite);
+  });
+
+  it("stops on the same refusal when the repository is public", () => {
+    const run = setup(FLAGS, { FAKE_PRIVATE: "false", FAKE_REFUSE: "get" });
+    expect(run.status).not.toBe(0);
+    expect(run.out).toContain("Upgrade to GitHub Pro");
+    expect(writes()).not.toContain(invite);
+  });
+
+  it("creates the rulesets on a run after an upgrade", () => {
+    expect(
+      setup(FLAGS, { FAKE_PRIVATE: "true", FAKE_REFUSE: "post" }).status,
+    ).toBe(0);
+    rmSync(log);
+    const run = setup(FLAGS, { FAKE_PRIVATE: "true" });
+    expect(run.status).toBe(0);
+    expect(rulesetPosts()).toHaveLength(RULESETS.length);
+    expect(run.out).not.toContain("Skipped them all");
+  });
+
+  it("creates all four with no warning on a private repository that accepts them", () => {
+    const run = setup(FLAGS, { FAKE_PRIVATE: "true" });
+    expect(run.status).toBe(0);
+    expect(rulesetPosts()).toHaveLength(RULESETS.length);
+    expect(run.out).not.toContain("Skipped them all");
+    expect(run.out).not.toContain("npm install");
+  });
+
+  it("notes on a dry run that a private repository on GitHub Free would skip them", () => {
+    const run = setup([...FLAGS, "--dry-run"], { FAKE_PRIVATE: "true" });
+    expect(run.status).toBe(0);
+    expect(run.out).toContain(
+      "(on GitHub Free, a private repository refuses these, and the run would skip them)",
+    );
+  });
+
+  it("pushes the setup commit with the pre-push hook on", () => {
+    git(copy, "config", "core.hooksPath", join(ROOT, ".githooks"));
+    const run = setup(FLAGS);
+    expect(run.status).toBe(0);
+    expect(git(origin, "rev-parse", "develop")).toBe(
+      git(copy, "rev-parse", "HEAD"),
+    );
   });
 });
 
@@ -339,7 +438,7 @@ describe("a run after one that stopped partway", () => {
     expect(run.status).toBe(0);
     expect(run.out).not.toContain("would change");
     expect(run.out).not.toContain("would run: git commit");
-    expect(run.out).toContain("would run: git push origin develop");
+    expect(run.out).toContain("would run: git push --no-verify origin develop");
     expect(git(origin, "rev-parse", "develop")).toBe(pushed);
     expect(writes()).toEqual([]);
   });
@@ -408,7 +507,7 @@ describe("a dry run", () => {
     const run = setup(["--dry-run", ...FLAGS]);
     expect(run.status).toBe(0);
     expect(run.out).toContain("would change .github/CODEOWNERS");
-    expect(run.out).toContain("would run: git push origin develop");
+    expect(run.out).toContain("would run: git push --no-verify origin develop");
     expect(run.out).toContain(
       `would run: gh api -X PUT repos/${REPO}/collaborators/acme-agents --silent -f permission=push`,
     );

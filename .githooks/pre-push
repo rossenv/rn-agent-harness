@@ -1,0 +1,28 @@
+#!/bin/sh
+# Refuses direct pushes to develop, main and release/*, and pushes of v* tags (ADR 0002,
+# docs/superpowers/specs/2026-12-21-free-plan-mode-design.md). Those change through pull requests,
+# and CI creates v* tags. Creating a new release/* branch is allowed, as GitHub's rulesets allow it.
+# On a paid copy the rulesets enforce this too; on a private copy on GitHub Free, this hook and the
+# agents' hooks are all there is. `npm install` turns it on (the `prepare` script).
+# git passes one line per ref: <local ref> <local sha> <remote ref> <remote sha>.
+
+zero() {
+  case "$1" in
+    *[!0]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+refused=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/release/*)
+      if zero "$remote_sha" && ! zero "$local_sha"; then continue; fi
+      ;;
+    refs/heads/develop | refs/heads/main | refs/tags/v*) ;;
+    *) continue ;;
+  esac
+  echo "pre-push: $remote_ref is protected. Open a pull request instead (docs/process.md)." >&2
+  refused=1
+done
+exit "$refused"

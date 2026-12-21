@@ -11,6 +11,16 @@
             "statusMessage": "Checking protected files"
           }
         ]
+      },
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/.agents/hooks/merge-guard.mts\"",
+            "statusMessage": "Checking the merge"
+          }
+        ]
       }
     ],
     "PostToolUse": [

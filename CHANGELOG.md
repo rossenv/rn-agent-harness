@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A private copy on GitHub Free can be set up: `scripts/setup-repo.sh` skips the rulesets GitHub refuses there. On every copy, a pre-push hook refuses direct pushes to protected branches, and agents merge only after `check` passes and never into `main`. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
+
 ### Fixed
 
 - `scripts/setup-repo.sh` can finish a setup that stopped partway, such as when the push failed: run it again with the same flags. ([RNAH-9](https://rn-agent-harness.atlassian.net/browse/RNAH-9))
