@@ -93,6 +93,15 @@ Your own terminal keeps your login. `.agents/github-identity.sh` explains how.
 
 Agents act as you in Jira, within the limits of ADR 0006.
 
+**The Test review job needs a Claude token.** It runs on every pull request (`.github/workflows/test-review.yml`) and reads the token from the `CLAUDE_CODE_OAUTH_TOKEN` repository secret. A copy doesn't get the template's secrets, so without this step the job fails with "Environment variable validation failed". Whoever set up the copy does it once, from its root, in their own terminal: setting a secret needs an admin, and the agents' account isn't one.
+
+```bash
+claude setup-token
+gh secret set CLAUDE_CODE_OAUTH_TOKEN
+```
+
+The first command prints a token for your Claude subscription. The second asks for it, so it never lands in your shell history. The token lasts a year; renew it the same way.
+
 ## 7. Check the copy
 
 All of these should pass:
@@ -112,6 +121,7 @@ All of these should pass:
 5. An agent session uses the agents' account: in Claude Code or Codex, ask the agent to run `gh api user --jq .login`. It should print the agents' account.
 6. An agent can start a ticket: ask it to run the `start-ticket` skill on a test ticket, with a dry run.
 7. The pre-push hook is on: `git config core.hooksPath` prints `.githooks`.
+8. The Test review job can reach Claude: **Settings → Secrets and variables → Actions** lists `CLAUDE_CODE_OAUTH_TOKEN`, and on the first pull request the job doesn't fail with "Environment variable validation failed".
 
 ## A private copy on GitHub Free
 
